@@ -15,7 +15,7 @@
   <!-- Google Identity Services SDK -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   
-  <link rel="stylesheet" href="style.css?v=20261130_unslop_v1" />
+  <link rel="stylesheet" href="style.css?v=20261130_unslop_v2" />
 </head>
 <body>
 
@@ -244,24 +244,31 @@
     <!-- User Dashboard Header -->
     <header class="app-header">
       <div class="header-container dashboard-header-container" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; width: 100%; box-sizing: border-box;">
-        <!-- Left: Header Branding & Context -->
-        <div class="dashboard-header-brand" style="display: flex; align-items: center; gap: 12px; min-width: 0;">
-          <div style="width: 32px; height: 32px; border-radius: 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" style="width: 24px; height: 24px;">
-              <rect x="414" y="26" width="52" height="52" rx="4" fill="#0047ff" />
-              <rect x="24" y="422" width="52" height="52" rx="4" fill="#0047ff" />
-              <path d="M 24 235 C 24 115 115 26 235 26 H 390 V 78 H 235 C 145 78 76 145 76 235 V 396 H 24 Z" fill="#0047ff" />
-              <path d="M 414 104 H 466 V 235 C 466 355 365 466 235 466 H 198 V 414 H 235 C 332 414 414 332 414 235 Z" fill="#0047ff" />
-              <path d="M 247 218 H 414 V 284 H 247 Z" fill="#0047ff" />
-            </svg>
+        <!-- Top Row: Brand + Pending Total (aligned left & right on mobile) -->
+        <div class="dashboard-header-top" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; flex: 1 1 auto;">
+          <div class="dashboard-header-brand" style="display: flex; align-items: center; gap: 10px; min-width: 0;">
+            <div style="width: 30px; height: 30px; border-radius: 6px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" style="width: 24px; height: 24px;">
+                <rect x="414" y="26" width="52" height="52" rx="4" fill="#0047ff" />
+                <rect x="24" y="422" width="52" height="52" rx="4" fill="#0047ff" />
+                <path d="M 24 235 C 24 115 115 26 235 26 H 390 V 78 H 235 C 145 78 76 145 76 235 V 396 H 24 Z" fill="#0047ff" />
+                <path d="M 414 104 H 466 V 235 C 466 355 365 466 235 466 H 198 V 414 H 235 C 332 414 414 332 414 235 Z" fill="#0047ff" />
+                <path d="M 247 218 H 414 V 284 H 247 Z" fill="#0047ff" />
+              </svg>
+            </div>
+            <div style="min-width: 0;">
+              <h1 style="font-size: 15px; font-weight: 500; color: #141413; margin: 0; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Travel ledger · <span id="userWelcomeHeaderName" style="color: #575652; font-weight: 400;">Member</span></h1>
+            </div>
           </div>
-          <div style="min-width: 0;">
-            <h1 style="font-size: 16px; font-weight: 500; color: #141413; margin: 0; line-height: 1.2;">Travel ledger · <span id="userWelcomeHeaderName" style="color: #575652; font-weight: 400;">Member</span></h1>
+
+          <div id="userTopTotalSpentBadge" class="ledger-badge" style="display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; font-family: 'Inter', sans-serif; color: #575652; flex-shrink: 0;">
+            <span>Total</span>
+            <span id="userTotalSpentHeaderVal" class="mono-num" style="color: #141413; font-weight: 500;">₹0</span>
           </div>
         </div>
 
-        <!-- Right: Quiet Chrome Actions & Total Spent -->
-        <div class="dashboard-header-actions" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; min-width: 0;">
+        <!-- Actions Row: Admin panel & Telegram bot -->
+        <div class="dashboard-header-actions" style="display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; justify-content: flex-end; min-width: 0;">
           <a id="headerAdminPanelBtn" href="#superadmin" onclick="switchAppPage('superadmin'); return false;" class="ledger-btn ledger-btn-primary btn-sm" style="display: none;" title="Return to Admin Control Panel">
             <i class="fa-solid fa-user-shield"></i> Admin panel
           </a>
@@ -273,11 +280,6 @@
           <a id="headerChatWithBotBtn" href="https://wa.me/15556719782?text=Metro%20150" target="_blank" class="ledger-btn ledger-btn-secondary btn-sm" style="display: none;" title="WhatsApp Expense Bot">
             <i class="fa-brands fa-whatsapp" style="color: #575652;"></i> WhatsApp bot
           </a>
-
-          <div id="userTopTotalSpentBadge" class="ledger-badge" style="display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; font-family: 'Inter', sans-serif; color: #575652;">
-            <span>Total spent</span>
-            <span id="userTotalSpentHeaderVal" class="mono-num" style="color: #141413; font-weight: 500;">₹0</span>
-          </div>
         </div>
       </div>
     </header>
@@ -758,7 +760,7 @@
             </h2>
           </div>
 
-          <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+          <div class="admin-members-toolbar" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
             <button type="button" class="btn btn-primary btn-sm" onclick="openAddMemberModal()">
               <i class="fa-solid fa-user-plus"></i> Add member
             </button>
@@ -770,9 +772,9 @@
               <i class="fa-solid fa-file-csv" style="color: #575652;"></i> CSV
             </button>
 
-            <div class="ledger-input" style="display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px;">
+            <div class="ledger-input admin-toolbar-month" style="display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px;">
               <i class="fa-solid fa-calendar-days" style="color: #76746e;"></i>
-              <select id="adminMonthFilter" onchange="loadSuperAdminData()" style="border: none; background: transparent; font-weight: 500; font-size: 13px; color: #141413; outline: none; cursor: pointer;">
+              <select id="adminMonthFilter" onchange="loadSuperAdminData()" style="border: none; background: transparent; font-weight: 500; font-size: 13px; color: #141413; outline: none; cursor: pointer; width: 100%;">
                 <option value="all">All months</option>
               </select>
             </div>

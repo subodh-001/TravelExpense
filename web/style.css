@@ -2490,9 +2490,9 @@ img.landing-logo-img, img.auth-logo-img, .landing-logo img, .auth-brand-logo img
 }
 
 .auth-logo-title {
-  background: linear-gradient(135deg, #1e293b 0%, #2563eb 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--text-main) !important;
+  background: none !important;
+  -webkit-text-fill-color: currentColor !important;
 }
 
 /* ==================== ULTRA-RESPONSIVE & MOBILE OPTIMIZATIONS ==================== */
@@ -2876,15 +2876,90 @@ select:focus-visible {
 }
 .mobile-nav-bar .nav-item {
   color: var(--text-muted) !important;
+  background: transparent !important;
+}
+.mobile-nav-bar .nav-item span,
+.mobile-nav-bar .nav-item i {
+  color: inherit !important;
+  background: transparent !important;
+  -webkit-text-fill-color: currentColor !important;
 }
 .mobile-nav-bar .nav-item.active {
   color: var(--accent-primary) !important;
+  background: rgba(0, 71, 255, 0.06) !important;
+  border-radius: 10px !important;
 }
 
 @media (max-width: 768px) {
   .mobile-nav-bar.nav-visible {
     background: #ffffff !important;
     border-top: 1px solid var(--border-color) !important;
+    padding: 6px 12px max(6px, env(safe-area-inset-bottom)) !important;
+    gap: 8px !important;
+  }
+
+  .app-header {
+    padding: 10px 12px !important;
+  }
+
+  .header-container,
+  .dashboard-header-container {
+    padding: 0 !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+  }
+
+  .dashboard-header-top {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  .brand,
+  .dashboard-header-brand {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+
+  .header-actions,
+  .dashboard-header-actions {
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    justify-content: flex-start !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  .header-actions .btn,
+  .dashboard-header-actions .ledger-btn {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    padding: 0 10px !important;
+    font-size: 12px !important;
+    height: 34px !important;
+  }
+
+  #userTopTotalSpentBadge {
+    flex: 0 0 auto !important;
+    height: 28px !important;
+    padding: 0 10px !important;
+    font-size: 12px !important;
+  }
+
+  .admin-members-toolbar {
+    display: grid !important;
+    grid-template-columns: 1fr auto auto !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+  .admin-members-toolbar .admin-toolbar-month,
+  .admin-members-toolbar .search-box {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
   }
 }
 
