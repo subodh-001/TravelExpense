@@ -1591,7 +1591,7 @@ async function handleUserSubmitExpense(e) {
     if (typeof renderUserEntriesTable === 'function') renderUserEntriesTable();
     if (typeof updateKPIs === 'function') updateKPIs();
 
-    showToast(`Saved · ${itemCategory} (₹${amountVal})`);
+    showToast(`Your record has been submitted · ${itemCategory} (₹${amountVal})`);
 
     const form = document.getElementById('handwrittenTravelForm');
     if (form) form.reset();
@@ -1669,8 +1669,8 @@ async function handleUserSubmitExpense(e) {
 
     if (data.success) {
       showToast(isEditMode 
-        ? `Updated · ${itemCategory} (₹${amountVal})` 
-        : `Saved · ${itemCategory} (₹${amountVal})`);
+        ? `Your record has been updated · ${itemCategory} (₹${amountVal})` 
+        : `Your record has been submitted · ${itemCategory} (₹${amountVal})`);
       
       state.editingExpenseId = null;
       const form = document.getElementById('handwrittenTravelForm');
