@@ -1554,18 +1554,7 @@ async function handleUserSubmitExpense(e) {
     }
   }
 
-  if (btn) btn.innerHTML = isEditMode 
-    ? '<i class="fa-solid fa-spinner fa-spin"></i> Updating...' 
-    : '<i class="fa-solid fa-spinner fa-spin"></i> Submitting...';
-
-  let receiptUrl = '';
-  if (photoInput && photoInput.files && photoInput.files[0]) {
-    try {
-      receiptUrl = await uploadFileToStorage(photoInput.files[0]);
-    } catch (err) {
-      console.warn('Photo upload warning:', err);
-    }
-  }
+  const hasPhotoFile = Boolean(photoInput && photoInput.files && photoInput.files[0]);
 
   const payload = {
     date: userDateVal,
@@ -1577,10 +1566,86 @@ async function handleUserSubmitExpense(e) {
     ]
   };
 
+  if (isEditMode && !hasPhotoFile && existingExp && existingExp.receipts) {
+    payload.receipts = existingExp.receipts;
+  }
+
+  // ⚡ Instant millisecond submit when no photo upload is pending
+  if (!isEditMode && !hasPhotoFile) {
+    const tempId = `opt_${Date.now()}`;
+    const optimisticExp = {
+      id: tempId,
+      userId: state.currentGoogleUser?.id || state.currentGoogleUser?.email || '',
+      date: userDateVal,
+      location: itemCategory,
+      notes: commentVal || '',
+      total: amountVal,
+      entries: [{ type: itemCategory, amount: amountVal }],
+      receipts: [],
+      paymentStatus: 'pending',
+      createdAt: new Date().toISOString()
+    };
+
+    state.expenses = [optimisticExp, ...(state.expenses || [])];
+    if (typeof applyFilters === 'function') applyFilters();
+    if (typeof renderUserEntriesTable === 'function') renderUserEntriesTable();
+    if (typeof updateKPIs === 'function') updateKPIs();
+
+    showToast(`Saved · ${itemCategory} (₹${amountVal})`);
+
+    const form = document.getElementById('handwrittenTravelForm');
+    if (form) form.reset();
+    const dateEl = document.getElementById('userDateInput');
+    if (dateEl) dateEl.value = new Date().toISOString().split('T')[0];
+    const preview = document.getElementById('uploadedPhotoPreview');
+    if (preview) preview.style.display = 'none';
+    updateExpense50PlusRuleUI();
+    if (btn) btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Submit expense';
+
+    fetchWithAuth(`${API_BASE_URL}/expenses`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`Server returned HTTP ${res.status}`);
+        return res.json();
+      })
+      .then((data) => {
+        if (data && data.success) {
+          if (data.expense) {
+            state.expenses = (state.expenses || []).map(item => item.id === tempId ? data.expense : item);
+          }
+          loadExpenses();
+          if (typeof loadSuperAdminData === 'function') loadSuperAdminData();
+        } else {
+          state.expenses = (state.expenses || []).filter(item => item.id !== tempId);
+          if (typeof applyFilters === 'function') applyFilters();
+          alert((data && data.error) || 'Failed to submit expense entry.');
+        }
+      })
+      .catch((err) => {
+        state.expenses = (state.expenses || []).filter(item => item.id !== tempId);
+        if (typeof applyFilters === 'function') applyFilters();
+        alert('Error submitting expense: ' + err.message);
+      });
+    return;
+  }
+
+  if (btn) btn.innerHTML = isEditMode 
+    ? '<i class="fa-solid fa-spinner fa-spin"></i> Updating...' 
+    : '<i class="fa-solid fa-spinner fa-spin"></i> Submitting...';
+
+  let receiptUrl = '';
+  if (hasPhotoFile) {
+    try {
+      receiptUrl = await uploadFileToStorage(photoInput.files[0]);
+    } catch (err) {
+      console.warn('Photo upload warning:', err);
+    }
+  }
   if (receiptUrl) {
     payload.receipts = [receiptUrl];
-  } else if (isEditMode && existingExp && existingExp.receipts) {
-    payload.receipts = existingExp.receipts;
   }
 
   try {
@@ -1604,8 +1669,8 @@ async function handleUserSubmitExpense(e) {
 
     if (data.success) {
       showToast(isEditMode 
-        ? `✅ Travel expense updated for ${itemCategory} (₹${amountVal})!` 
-        : `✅ Travel expense entry for ${itemCategory} (₹${amountVal}) submitted!`);
+        ? `Updated · ${itemCategory} (₹${amountVal})` 
+        : `Saved · ${itemCategory} (₹${amountVal})`);
       
       state.editingExpenseId = null;
       const form = document.getElementById('handwrittenTravelForm');
@@ -1615,7 +1680,7 @@ async function handleUserSubmitExpense(e) {
       const preview = document.getElementById('uploadedPhotoPreview');
       if (preview) preview.style.display = 'none';
       updateExpense50PlusRuleUI();
-      await loadExpenses();
+      loadExpenses();
       if (typeof loadSuperAdminData === 'function') {
         loadSuperAdminData();
       }
@@ -2340,25 +2405,31 @@ function showToast(message) {
     toast.id = 'appToast';
     toast.style.cssText = `
       position: fixed;
-      bottom: 80px;
+      bottom: 76px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(16, 185, 129, 0.95);
-      color: white;
-      padding: 12px 24px;
-      border-radius: 30px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      z-index: 9999;
-      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
-      backdrop-filter: blur(8px);
-      transition: all 0.3s ease;
+      background: #141413;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.35;
+      max-width: calc(100vw - 32px);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 10002;
+      box-shadow: 0 8px 24px rgba(20, 20, 19, 0.18);
+      transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
     `;
     document.body.appendChild(toast);
   }
-  toast.textContent = message;
+  const cleanMsg = String(message || '').replace(/^[✅✉️⚠️⏳❌]\s*/, '');
+  toast.innerHTML = `<span style="width:7px;height:7px;border-radius:50%;background:#4cc38a;flex-shrink:0;"></span><span>${escapeHtml(cleanMsg)}</span>`;
   toast.style.opacity = '1';
-  toast.style.display = 'block';
+  toast.style.display = 'flex';
 
   setTimeout(() => {
     toast.style.opacity = '0';
