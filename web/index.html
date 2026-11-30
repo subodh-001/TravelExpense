@@ -15,7 +15,7 @@
   <!-- Google Identity Services SDK -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   
-  <link rel="stylesheet" href="style.css?v=20261130_unslop_v2" />
+  <link rel="stylesheet" href="style.css?v=20261130_unslop_v3" />
 </head>
 <body>
 
@@ -257,7 +257,8 @@
               </svg>
             </div>
             <div style="min-width: 0;">
-              <h1 style="font-size: 15px; font-weight: 500; color: #141413; margin: 0; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Travel ledger · <span id="userWelcomeHeaderName" style="color: #575652; font-weight: 400;">Member</span></h1>
+              <h1 id="userWelcomeHeaderName" style="font-size: 15px; font-weight: 500; color: #141413; margin: 0; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Member</h1>
+              <span style="font-size: 11px; color: #76746e; display: block; line-height: 1.1;">Travel ledger</span>
             </div>
           </div>
 
@@ -690,20 +691,26 @@
     <!-- App Header for Admin -->
     <header class="app-header">
       <div class="header-container">
-        <div class="brand" onclick="switchAppPage('dashboard')" style="cursor: pointer; gap: 12px;">
-          <div class="brand-icon" style="background: transparent; border: none; padding: 0; width: 32px; height: 32px; border-radius: 6px; display: flex; align-items: center; justify-content: center; box-shadow: none;">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" style="width: 24px; height: 24px;">
-              <rect x="414" y="26" width="52" height="52" rx="4" fill="#0047ff" />
-              <rect x="24" y="422" width="52" height="52" rx="4" fill="#0047ff" />
-              <path d="M 24 235 C 24 115 115 26 235 26 H 390 V 78 H 235 C 145 78 76 145 76 235 V 396 H 24 Z" fill="#0047ff" />
-              <path d="M 414 104 H 466 V 235 C 466 355 365 466 235 466 H 198 V 414 H 235 C 332 414 414 332 414 235 Z" fill="#0047ff" />
-              <path d="M 247 218 H 414 V 284 H 247 Z" fill="#0047ff" />
-            </svg>
+        <div class="admin-header-top" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: 1 1 auto; min-width: 0;">
+          <div class="brand" onclick="switchAppPage('dashboard')" style="cursor: pointer; gap: 10px;">
+            <div class="brand-icon" style="background: transparent; border: none; padding: 0; width: 30px; height: 30px; border-radius: 6px; display: flex; align-items: center; justify-content: center; box-shadow: none;">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" style="width: 24px; height: 24px;">
+                <rect x="414" y="26" width="52" height="52" rx="4" fill="#0047ff" />
+                <rect x="24" y="422" width="52" height="52" rx="4" fill="#0047ff" />
+                <path d="M 24 235 C 24 115 115 26 235 26 H 390 V 78 H 235 C 145 78 76 145 76 235 V 396 H 24 Z" fill="#0047ff" />
+                <path d="M 414 104 H 466 V 235 C 466 355 365 466 235 466 H 198 V 414 H 235 C 332 414 414 332 414 235 Z" fill="#0047ff" />
+                <path d="M 247 218 H 414 V 284 H 247 Z" fill="#0047ff" />
+              </svg>
+            </div>
+            <div class="brand-text">
+              <h1 style="color: #141413; font-size: 15px; font-weight: 500; margin: 0; line-height: 1.2;">FGTech</h1>
+              <p class="subtitle" style="color: #76746e; font-size: 11px; margin: 0; line-height: 1.1;">Admin control panel</p>
+            </div>
           </div>
-          <div class="brand-text">
-            <h1 style="color: #141413; font-size: 16px; font-weight: 500; margin: 0;">FGTech</h1>
-            <p class="subtitle" style="color: #76746e; font-size: 12px;">Admin control panel</p>
-          </div>
+
+          <button type="button" class="btn btn-danger btn-sm admin-signout-top" onclick="performSignOut()" style="flex: 0 0 auto;">
+            <i class="fa-solid fa-right-from-bracket"></i> Sign out
+          </button>
         </div>
 
         <div class="header-actions" style="gap: 8px;">
@@ -717,9 +724,6 @@
           </button>
           <button type="button" class="btn btn-secondary btn-sm" onclick="switchAppPage('dashboard')">
             <i class="fa-solid fa-house" style="color: #575652;"></i> My dashboard
-          </button>
-          <button type="button" class="btn btn-danger btn-sm" onclick="performSignOut()">
-            <i class="fa-solid fa-right-from-bracket"></i> Sign out
           </button>
         </div>
       </div>
