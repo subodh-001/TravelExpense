@@ -402,10 +402,10 @@ if (SUPABASE_URL && SUPABASE_KEY) {
   try {
     supabase = createSupabaseClient(SUPABASE_URL, SUPABASE_KEY);
     useSupabase = true;
-    useFirebase = false; // Disable slow/timing-out Firebase Firestore database retries
-    console.log('⚡ Connected to Supabase Database (' + SUPABASE_URL + ')');
+    useFirebase = false; // Sirf Supabase ON (Firebase off)
+    console.log('⚡ Connected to Supabase Database (' + SUPABASE_URL + ') [Secondary Cloud — Push Only]');
   } catch (err) {
-    console.warn('⚠️ Supabase init warning, falling back to Local Storage mode:', err.message);
+    console.warn('⚠️ Supabase init warning, continuing with VPS Primary:', err.message);
   }
 }
 
@@ -467,48 +467,56 @@ const saveLocalExpenses = (expenses, triggerBroadcast = true) => {
       broadcastEvent('EXPENSES_UPDATED');
     }
 
-    // 🔥 Auto-sync Expenses to Firebase Cloud Firestore in background
-    if (useFirebase && db && Array.isArray(expenses)) {
-      setImmediate(async () => {
-        try {
-          const batch = db.batch();
-          expenses.forEach(e => {
-            if (!e || !e.id) return;
-            batch.set(db.collection('expenses').doc(e.id), {
-              ...e,
-              updatedAt: e.updatedAt || new Date().toISOString()
-            }, { merge: true });
-          });
-          await batch.commit();
-        } catch (fbErr) { /* silent backup */ }
-      });
-    }
-
-    // ⚡ Auto-sync Expenses to Supabase Cloud PostgreSQL in background
+    // ⚡ Secondary Sync: Auto-push Expenses to Supabase Cloud PostgreSQL in background
     if (useSupabase && supabase && Array.isArray(expenses)) {
       setImmediate(async () => {
         try {
-          const rows = expenses.filter(e => e && e.id).map(e => ({
-            id: e.id,
-            user_id: e.userId || '',
-            date: e.date || new Date().toISOString().slice(0, 10),
-            location: e.location || '',
-            notes: e.notes || '',
-            total: Number(e.total || 0),
-            entries: Array.isArray(e.entries) ? e.entries : [],
-            receipts: Array.isArray(e.receipts) ? e.receipts : [],
-            payment_status: e.paymentStatus || 'pending',
-            payment_bill_url: e.paymentBillUrl || '',
-            settled_at: e.settledAt || null,
-            source: e.source || '',
-            created_at: e.createdAt || new Date().toISOString(),
-            updated_at: e.updatedAt || new Date().toISOString()
-          }));
-          if (rows.length > 0) {
-            await supabase.from('expenses').upsert(rows, { onConflict: 'id' });
+          const rows = expenses
+            .filter(e => e && e.id && e.userId && !isUserDeleted(e.userId))
+            .map(e => ({
+              id: e.id,
+              user_id: e.userId,
+              date: e.date || new Date().toISOString().slice(0, 10),
+              location: e.location || '',
+              notes: e.notes || '',
+              total: Number(e.total || 0),
+              entries: Array.isArray(e.entries) ? e.entries : [],
+              receipts: Array.isArray(e.receipts) ? e.receipts : [],
+              payment_status: e.paymentStatus || 'pending',
+              payment_bill_url: e.paymentBillUrl || '',
+              settled_at: e.settledAt || null,
+              source: e.source || '',
+              created_at: e.createdAt || new Date().toISOString(),
+              updated_at: e.updatedAt || new Date().toISOString()
+            }));
+          for (let i = 0; i < rows.length; i += 200) {
+            const chunk = rows.slice(i, i + 200);
+            const { error: spErr } = await supabase.from('expenses').upsert(chunk, { onConflict: 'id' });
+            if (spErr) console.warn('Supabase expenses auto-sync note:', spErr.message);
           }
         } catch (spErr) {
           console.warn('Supabase expenses auto-sync note:', spErr.message);
+        }
+      });
+    }
+
+    // 🔥 Tertiary Sync: Auto-push Expenses to Firebase Cloud Firestore in background
+    if (useFirebase && db && Array.isArray(expenses)) {
+      setImmediate(async () => {
+        try {
+          const validExps = expenses.filter(e => e && e.id && (!e.userId || !isUserDeleted(e.userId)));
+          for (let i = 0; i < validExps.length; i += 400) {
+            const batch = db.batch();
+            validExps.slice(i, i + 400).forEach(e => {
+              batch.set(db.collection('expenses').doc(e.id), {
+                ...e,
+                updatedAt: e.updatedAt || new Date().toISOString()
+              }, { merge: true });
+            });
+            await batch.commit();
+          }
+        } catch (fbErr) {
+          console.warn('Firebase expenses tertiary sync note:', fbErr.message);
         }
       });
     }
@@ -627,36 +635,12 @@ const saveLocalUsers = (users, triggerBroadcast = true) => {
     if (triggerBroadcast) {
       broadcastEvent('USERS_UPDATED');
     }
-    // 🔥 Auto-sync to Firestore in background
-    if (useFirebase && db && sanitizedUsers && typeof sanitizedUsers === 'object') {
-      setImmediate(async () => {
-        try {
-          const batch = db.batch();
-          Object.entries(sanitizedUsers).forEach(([uid, u]) => {
-            if (!uid) return;
-            batch.set(db.collection('users').doc(uid), {
-              id: u.id || uid, name: u.name || '', email: u.email || '',
-              role: u.role || 'user', verified: !!u.verified,
-              picture: u.picture || '', paymentBillUrl: u.paymentBillUrl || '',
-              phone: u.phone || u.whatsapp || '',
-              whatsapp: u.whatsapp || u.phone || '',
-              whatsappVerified: !!u.whatsappVerified,
-              telegramChatId: u.telegramChatId || '',
-              telegramUsername: u.telegramUsername || '',
-              updatedAt: u.updatedAt || new Date().toISOString()
-            }, { merge: true });
-          });
-          await batch.commit();
-        } catch (fbErr) { /* silent — Firestore is secondary storage */ }
-      });
-    }
-
-    // ⚡ Auto-sync Users to Supabase Cloud PostgreSQL in background
+    // ⚡ Secondary Sync: Auto-push Users to Supabase Cloud PostgreSQL in background
     if (useSupabase && supabase && sanitizedUsers && typeof sanitizedUsers === 'object') {
       setImmediate(async () => {
         try {
           const rows = Object.entries(sanitizedUsers).map(([uid, u]) => {
-            if (!uid || !u) return null;
+            if (!uid || !u || isUserDeleted(u.id || uid) || (u.email && isUserDeleted(u.email))) return null;
             return {
               id: u.id || uid,
               name: u.name || 'User',
@@ -675,10 +659,39 @@ const saveLocalUsers = (users, triggerBroadcast = true) => {
             };
           }).filter(Boolean);
           if (rows.length > 0) {
-            await supabase.from('users').upsert(rows, { onConflict: 'id' });
+            const { error: spErr } = await supabase.from('users').upsert(rows, { onConflict: 'id' });
+            if (spErr) console.warn('Supabase users auto-sync note:', spErr.message);
           }
         } catch (spErr) {
           console.warn('Supabase users auto-sync note:', spErr.message);
+        }
+      });
+    }
+
+    // 🔥 Tertiary Sync: Auto-push Users to Firebase Firestore in background
+    if (useFirebase && db && sanitizedUsers && typeof sanitizedUsers === 'object') {
+      setImmediate(async () => {
+        try {
+          const batch = db.batch();
+          let count = 0;
+          Object.entries(sanitizedUsers).forEach(([uid, u]) => {
+            if (!uid || !u || isUserDeleted(u.id || uid) || (u.email && isUserDeleted(u.email))) return;
+            batch.set(db.collection('users').doc(uid), {
+              id: u.id || uid, name: u.name || '', email: u.email || '',
+              role: u.role || 'user', verified: !!u.verified,
+              picture: u.picture || '', paymentBillUrl: u.paymentBillUrl || '',
+              phone: u.phone || u.whatsapp || '',
+              whatsapp: u.whatsapp || u.phone || '',
+              whatsappVerified: !!u.whatsappVerified,
+              telegramChatId: u.telegramChatId || '',
+              telegramUsername: u.telegramUsername || '',
+              updatedAt: u.updatedAt || new Date().toISOString()
+            }, { merge: true });
+            count++;
+          });
+          if (count > 0) await batch.commit();
+        } catch (fbErr) {
+          console.warn('Firebase users tertiary sync note:', fbErr.message);
         }
       });
     }
@@ -804,276 +817,234 @@ const removeUserFromApprovalsCache = async (userId, email) => {
   }
 };
 
-// 🔥 Automatic Cloud Sync: Pulls master DB state directly from Firebase Firestore on server startup
-const syncFromFirebaseCloud = async () => {
-  if (useSupabase || !useFirebase || !db) return;
-  try {
-    console.log('🔄 Pulling master database state from Firebase Cloud Firestore...');
+// ==================== PRIMARY (VPS) -> SECONDARY (SUPABASE) -> TERTIARY (FIREBASE) SYNC ====================
+// VPS local JSON + SQLite is ALWAYS Primary. Clouds NEVER overwrite existing VPS local data.
+// Clouds are only pulled from during empty-disk disaster recovery, and receive background pushes from VPS.
 
-    // 1. Sync Users from Firebase Firestore into local cache (READ ONLY - NO AUTO DELETE ON STARTUP)
-    const usersSnapshot = await db.collection('users').get();
-    if (!usersSnapshot.empty) {
-      const cloudUsers = getLocalUsers();
-      const registry = loadProfilePhotosRegistry(PROFILE_PHOTOS_FILE);
-      usersSnapshot.forEach(doc => {
-        const uData = doc.data();
-        const uid = doc.id;
-        if (uid && uData) {
-          if (isUserDeleted(uid) || (uData.email && isUserDeleted(uData.email))) return;
-          const existing = cloudUsers[uid] || {};
-          const regEntry = getProfilePhotoRecord({ userId: uid, email: uData.email || existing.email }, registry, PROFILE_PHOTOS_FILE);
-          const bestPic = pickBestProfilePic(regEntry ? regEntry.picture : '', existing.picture, uData.picture);
-          cloudUsers[uid] = { ...existing, ...uData, id: uid, picture: bestPic || existing.picture || uData.picture || '' };
-        }
-      });
-      saveLocalUsers(cloudUsers, false);
-      console.log(`🔥 Synced ${Object.keys(cloudUsers).length} active users from Firebase Cloud Firestore`);
+const pushVPSToSupabase = async () => {
+  if (!useSupabase || !supabase) return;
+  try {
+    const localUsers = getLocalUsers();
+    const activeUserEntries = Object.entries(localUsers).filter(
+      ([uid, u]) => uid && u && !isUserDeleted(u.id || uid) && (!u.email || !isUserDeleted(u.email))
+    );
+
+    if (activeUserEntries.length > 0) {
+      const userRows = activeUserEntries.map(([uid, u]) => ({
+        id: u.id || uid,
+        name: u.name || 'User',
+        email: u.email || '',
+        role: u.role || 'user',
+        verified: u.verified !== false,
+        picture: u.picture || '',
+        payment_bill_url: u.paymentBillUrl || '',
+        phone: u.phone || u.whatsapp || '',
+        whatsapp: u.whatsapp || u.phone || '',
+        whatsapp_verified: Boolean(u.whatsappVerified),
+        telegram_chat_id: u.telegramChatId || '',
+        telegram_username: u.telegramUsername || '',
+        telegram_verified: Boolean(u.telegramVerified),
+        updated_at: u.updatedAt || new Date().toISOString()
+      }));
+      const { error: uUpErr } = await supabase.from('users').upsert(userRows, { onConflict: 'id' });
+      if (uUpErr) console.warn('⚠️ Supabase secondary users push note:', uUpErr.message);
     }
 
-    // 2. Sync Expenses from Firebase Firestore into local cache (READ ONLY - NO AUTO DELETE ON STARTUP)
-    const expSnapshot = await db.collection('expenses').get();
-    if (!expSnapshot.empty) {
-      const localExps = getLocalExpenses();
-      const expMap = new Map(localExps.map(e => [e.id, e]));
-      expSnapshot.forEach(doc => {
-        const eData = doc.data();
-        if (eData && (eData.id || doc.id)) {
-          if (eData.userId && isUserDeleted(eData.userId)) return;
-          let createdAtStr = eData.createdAt;
-          if (eData.createdAt && typeof eData.createdAt.toDate === 'function') {
-            createdAtStr = eData.createdAt.toDate().toISOString();
-          } else if (eData.createdAt && eData.createdAt._seconds) {
-            createdAtStr = new Date(eData.createdAt._seconds * 1000).toISOString();
-          }
-          expMap.set(doc.id, { ...eData, id: doc.id, createdAt: createdAtStr });
-        }
-      });
-      saveLocalExpenses(Array.from(expMap.values()), false);
-      console.log(`🔥 Synced ${expMap.size} active expenses from Firebase Cloud Firestore`);
+    const activeUserIds = new Set(activeUserEntries.map(([uid, u]) => u.id || uid));
+    const localExps = getLocalExpenses();
+    const expRows = localExps
+      .filter(e => e && e.id && e.userId && !isUserDeleted(e.userId) && activeUserIds.has(e.userId))
+      .map(e => ({
+        id: e.id,
+        user_id: e.userId,
+        date: e.date || new Date().toISOString().slice(0, 10),
+        location: e.location || '',
+        notes: e.notes || '',
+        total: Number(e.total || 0),
+        entries: Array.isArray(e.entries) ? e.entries : [],
+        receipts: Array.isArray(e.receipts) ? e.receipts : [],
+        payment_status: e.paymentStatus || 'pending',
+        payment_bill_url: e.paymentBillUrl || '',
+        settled_at: e.settledAt || null,
+        source: e.source || '',
+        created_at: e.createdAt || new Date().toISOString(),
+        updated_at: e.updatedAt || new Date().toISOString()
+      }));
+
+    for (let i = 0; i < expRows.length; i += 200) {
+      const chunk = expRows.slice(i, i + 200);
+      const { error: eUpErr } = await supabase.from('expenses').upsert(chunk, { onConflict: 'id' });
+      if (eUpErr) console.warn('⚠️ Supabase secondary expenses push note:', eUpErr.message);
     }
   } catch (err) {
-    console.warn('⚠️ Firebase Cloud sync startup note:', err.message);
+    console.warn('⚠️ Supabase secondary push note:', err.message);
   }
 };
 
-// 🔄 Automatic 2-Way Background Sync Worker (Local DB <-> Firebase Firestore)
-async function runAutoSyncWorker() {
+const pushVPSToFirebase = async () => {
   if (!useFirebase || !db) return;
   try {
-    const localExps = getLocalExpenses();
-    const snap = await db.collection('expenses').get();
-    const cloudMap = new Map();
-    snap.docs.forEach(doc => cloudMap.set(doc.id, doc.data()));
-
-    let pushedCount = 0;
-    let pulledCount = 0;
-
-    // 1. Push any local expenses missing in Firebase to Firebase Firestore
-    for (const exp of localExps) {
-      if (exp && exp.id && !cloudMap.has(exp.id)) {
-        await db.collection('expenses').doc(exp.id).set({
-          ...exp,
-          updatedAt: new Date().toISOString()
-        }, { merge: true });
-        pushedCount++;
-      }
-    }
-
-    // 2. Pull any Firebase expenses missing locally into Local DB
-    const localIds = new Set(localExps.map(e => e && e.id).filter(Boolean));
-    const mergedExps = [...localExps];
-
-    cloudMap.forEach((cExp, cId) => {
-      if (!localIds.has(cId)) {
-        mergedExps.unshift({ ...cExp, id: cId });
-        pulledCount++;
-      }
-    });
-
-    if (pulledCount > 0) {
-      saveLocalExpenses(mergedExps, false);
-    }
-
-    if (pushedCount > 0 || pulledCount > 0) {
-      console.log(`🔄 Auto-Sync Worker: Pushed ${pushedCount} & Pulled ${pulledCount} entries to/from Firebase!`);
-    }
-  } catch (err) {
-    console.warn('⚠️ Auto-sync worker note:', err.message);
-  }
-}
-
-// ⚡ Automatic Cloud Sync: Pulls master DB state directly from Supabase on server startup
-const syncFromSupabaseCloud = async () => {
-  if (!useSupabase || !supabase) return;
-  try {
-    console.log('🔄 Pulling master database state from Supabase Cloud...');
-
-    // 1. Sync Users from Supabase into local cache (protecting & auto-healing profile photos)
-    const { data: cloudUsersData, error: uErr } = await supabase.from('users').select('*');
     const localUsers = getLocalUsers();
-    let registry = loadProfilePhotosRegistry(PROFILE_PHOTOS_FILE);
-    let healedLocalCount = 0;
-
-    if (!uErr && cloudUsersData && cloudUsersData.length > 0) {
-      for (const u of cloudUsersData) {
-        if (!u.id) continue;
-        if (isUserDeleted(u.id) || (u.email && isUserDeleted(u.email))) continue;
-        const loc = localUsers[u.id] || {};
-        const regEntry = getProfilePhotoRecord({ userId: u.id, email: u.email || loc.email }, registry, PROFILE_PHOTOS_FILE);
-
-        // If Supabase has a newer custom uploaded photo than registry, adopt it
-        let bestPic = '';
-        const cloudIsCustom = isCustomUploadedProfilePic(u.picture);
-        const cloudUpdated = u.updated_at ? new Date(u.updated_at).getTime() : 0;
-        const regUpdated = regEntry && regEntry.updatedAt ? new Date(regEntry.updatedAt).getTime() : 0;
-        if (cloudIsCustom && (!regEntry || (cloudUpdated > regUpdated && u.picture.trim() !== regEntry.picture))) {
-          bestPic = u.picture.trim();
-          const upRes = upsertProfilePhotoRecord(
-            { userId: u.id, email: u.email || loc.email || '', name: u.name || loc.name || '', picture: bestPic, updatedAt: u.updated_at || new Date().toISOString() },
-            { registry, filePath: PROFILE_PHOTOS_FILE, persist: true }
-          );
-          registry = upRes.registry;
-          if (upRes.changed) {
-            logActivity('PROFILE', 'PHOTO_SYNCED_FROM_CLOUD', `userId=${u.id} | email=${u.email || ''} | picture="${bestPic}"`);
-          }
-        } else {
-          bestPic = pickBestProfilePic(regEntry ? regEntry.picture : '', loc.picture, u.picture);
-        }
-
-        // Auto-heal Supabase if cloud had placeholder SVG/dicebear/empty while we have a real photo
-        if (!isRealProfilePic(u.picture) && isRealProfilePic(bestPic)) {
-          syncSupabaseUserPictureIfNeeded(u.id, bestPic, u.email || loc.email);
-          logActivity('PROFILE', 'AUTO_HEAL_SUPABASE', `userId=${u.id} | email=${u.email || loc.email || ''} | restoredPicture="${bestPic}"`);
-        }
-        if (!isRealProfilePic(loc.picture) && isRealProfilePic(bestPic)) {
-          healedLocalCount++;
-          logActivity('PROFILE', 'AUTO_HEAL_LOCAL', `userId=${u.id} | email=${u.email || loc.email || ''} | restoredPicture="${bestPic}"`);
-        }
-
-        localUsers[u.id] = {
-          ...loc,
-          id: u.id,
-          name: u.name || loc.name || 'User',
-          email: u.email || loc.email || '',
-          role: u.role || loc.role || 'user',
-          verified: u.verified !== false,
-          picture: bestPic || loc.picture || u.picture || '',
-          passwordHash: u.password_hash || loc.passwordHash || '',
-          lastActive: u.last_active,
-          whatsapp: u.whatsapp || '',
-          whatsappVerified: Boolean(u.whatsapp_verified),
-          phone: u.phone || '',
-          telegramChatId: u.telegram_chat_id || '',
-          telegramUsername: u.telegram_username || '',
-          telegramVerified: Boolean(u.telegram_verified),
-          paymentBillUrl: u.payment_bill_url || '',
-          createdAt: u.created_at || new Date().toISOString(),
-          updatedAt: u.updated_at || new Date().toISOString()
-        };
-      }
-
-      // Also heal any remaining localUsers from profile_photos.json if needed
-      for (const [uid, loc] of Object.entries(localUsers)) {
-        if (!loc || typeof loc !== 'object') continue;
-        const regEntry = getProfilePhotoRecord({ userId: loc.id || uid, email: loc.email }, registry, PROFILE_PHOTOS_FILE);
-        if (regEntry && !isRealProfilePic(loc.picture)) {
-          loc.picture = regEntry.picture;
-          healedLocalCount++;
-          syncSupabaseUserPictureIfNeeded(loc.id || uid, regEntry.picture, loc.email);
-        }
-      }
-
-      saveLocalUsers(localUsers, false);
-      console.log(`⚡ Synced ${cloudUsersData.length} active users from Supabase Cloud${healedLocalCount > 0 ? ` (healed ${healedLocalCount} profile photo(s))` : ''}`);
-    } else {
-      // Even if Supabase users query returned empty/error, heal local users.json from profile_photos.json
-      let localHealed = false;
-      for (const [uid, loc] of Object.entries(localUsers)) {
-        if (!loc || typeof loc !== 'object') continue;
-        const regEntry = getProfilePhotoRecord({ userId: loc.id || uid, email: loc.email }, registry, PROFILE_PHOTOS_FILE);
-        if (regEntry && !isRealProfilePic(loc.picture)) {
-          loc.picture = regEntry.picture;
-          localHealed = true;
-          syncSupabaseUserPictureIfNeeded(loc.id || uid, regEntry.picture, loc.email);
-        }
-      }
-      if (localHealed) saveLocalUsers(localUsers, false);
+    const activeUserEntries = Object.entries(localUsers).filter(
+      ([uid, u]) => uid && u && !isUserDeleted(u.id || uid) && (!u.email || !isUserDeleted(u.email))
+    );
+    for (let i = 0; i < activeUserEntries.length; i += 400) {
+      const batch = db.batch();
+      activeUserEntries.slice(i, i + 400).forEach(([uid, u]) => {
+        batch.set(db.collection('users').doc(uid), {
+          id: u.id || uid, name: u.name || '', email: u.email || '',
+          role: u.role || 'user', verified: !!u.verified,
+          picture: u.picture || '', paymentBillUrl: u.paymentBillUrl || '',
+          phone: u.phone || u.whatsapp || '',
+          whatsapp: u.whatsapp || u.phone || '',
+          whatsappVerified: !!u.whatsappVerified,
+          telegramChatId: u.telegramChatId || '',
+          telegramUsername: u.telegramUsername || '',
+          updatedAt: u.updatedAt || new Date().toISOString()
+        }, { merge: true });
+      });
+      await batch.commit();
     }
 
-    // 2. Sync Expenses from Supabase into local cache (Supabase is Master DB)
-    const { data: cloudExpData, error: eErr } = await supabase.from('expenses').select('*');
-    if (!eErr && Array.isArray(cloudExpData)) {
-      const formatted = cloudExpData
-        .filter(e => e && !isUserDeleted(e.user_id))
-        .map(e => ({
-        id: e.id,
-        userId: e.user_id,
-        date: e.date,
-        location: e.location || '',
-        notes: e.notes || '',
-        total: Number(e.total || 0),
-        entries: Array.isArray(e.entries) ? e.entries : [],
-        receipts: Array.isArray(e.receipts) ? e.receipts : [],
-        paymentStatus: e.payment_status || 'pending',
-        paymentBillUrl: e.payment_bill_url || '',
-        settledAt: e.settled_at || null,
-        source: e.source || '',
-        createdAt: e.created_at || new Date().toISOString(),
-        updatedAt: e.updated_at || new Date().toISOString()
-      }));
-      saveLocalExpenses(formatted, false);
-      console.log(`⚡ Synced ${formatted.length} active expenses from Supabase Cloud (Master DB)`);
+    const localExps = getLocalExpenses().filter(e => e && e.id && (!e.userId || !isUserDeleted(e.userId)));
+    for (let i = 0; i < localExps.length; i += 400) {
+      const batch = db.batch();
+      localExps.slice(i, i + 400).forEach(exp => {
+        batch.set(db.collection('expenses').doc(exp.id), {
+          ...exp,
+          updatedAt: exp.updatedAt || new Date().toISOString()
+        }, { merge: true });
+      });
+      await batch.commit();
     }
   } catch (err) {
-    console.warn('⚠️ Supabase Cloud sync startup note:', err.message);
+    console.warn('⚠️ Firebase tertiary push note:', err.message);
   }
 };
 
-// ⚡ Automatic 2-Way Background Sync Worker (Local DB <-> Supabase PostgreSQL)
-async function runSupabaseAutoSyncWorker() {
-  if (!useSupabase || !supabase) return;
+const bootstrapEmptyLocalFromSupabase = async () => {
+  if (!useSupabase || !supabase) return false;
   try {
-    // Sync down from Supabase Cloud master to keep local cache exact match
-    const { data: cloudExpData, error } = await supabase.from('expenses').select('*');
-    if (!error && Array.isArray(cloudExpData)) {
-      const formatted = cloudExpData
-        .filter(e => e && !isUserDeleted(e.user_id))
-        .map(e => ({
-        id: e.id,
-        userId: e.user_id,
-        date: e.date,
-        location: e.location || '',
-        notes: e.notes || '',
-        total: Number(e.total || 0),
-        entries: Array.isArray(e.entries) ? e.entries : [],
-        receipts: Array.isArray(e.receipts) ? e.receipts : [],
-        paymentStatus: e.payment_status || 'pending',
-        paymentBillUrl: e.payment_bill_url || '',
-        settledAt: e.settled_at || null,
-        source: e.source || '',
-        createdAt: e.created_at || new Date().toISOString(),
-        updatedAt: e.updated_at || new Date().toISOString()
-      }));
-      saveLocalExpenses(formatted, false);
+    let recovered = false;
+    const localUsers = getLocalUsers();
+    if (Object.keys(localUsers).length === 0) {
+      const { data: cloudUsersData, error: uErr } = await supabase.from('users').select('*');
+      if (!uErr && cloudUsersData && cloudUsersData.length > 0) {
+        const registry = loadProfilePhotosRegistry(PROFILE_PHOTOS_FILE);
+        const restoredUsers = {};
+        for (const u of cloudUsersData) {
+          if (!u.id || isUserDeleted(u.id) || (u.email && isUserDeleted(u.email))) continue;
+          const regEntry = getProfilePhotoRecord({ userId: u.id, email: u.email }, registry, PROFILE_PHOTOS_FILE);
+          const bestPic = pickBestProfilePic(regEntry ? regEntry.picture : '', u.picture);
+          restoredUsers[u.id] = {
+            id: u.id, name: u.name || 'User', email: u.email || '', role: u.role || 'user',
+            verified: u.verified !== false, picture: bestPic || u.picture || '',
+            passwordHash: u.password_hash || '', lastActive: u.last_active,
+            whatsapp: u.whatsapp || '', whatsappVerified: Boolean(u.whatsapp_verified),
+            phone: u.phone || '', telegramChatId: u.telegram_chat_id || '',
+            telegramUsername: u.telegram_username || '', telegramVerified: Boolean(u.telegram_verified),
+            paymentBillUrl: u.payment_bill_url || '',
+            createdAt: u.created_at || new Date().toISOString(),
+            updatedAt: u.updated_at || new Date().toISOString()
+          };
+        }
+        if (Object.keys(restoredUsers).length > 0) {
+          saveLocalUsers(restoredUsers, false);
+          recovered = true;
+          console.log(`⚡ Bootstrapped ${Object.keys(restoredUsers).length} users from Supabase (Secondary)`);
+        }
+      }
+    }
+    const localExps = getLocalExpenses();
+    if (localExps.length === 0) {
+      const { data: cloudExpData, error: eErr } = await supabase.from('expenses').select('*');
+      if (!eErr && Array.isArray(cloudExpData) && cloudExpData.length > 0) {
+        const formatted = cloudExpData
+          .filter(e => e && !isUserDeleted(e.user_id))
+          .map(e => ({
+            id: e.id, userId: e.user_id, date: e.date, location: e.location || '',
+            notes: e.notes || '', total: Number(e.total || 0),
+            entries: Array.isArray(e.entries) ? e.entries : [],
+            receipts: Array.isArray(e.receipts) ? e.receipts : [],
+            paymentStatus: e.payment_status || 'pending',
+            paymentBillUrl: e.payment_bill_url || '', settledAt: e.settled_at || null,
+            source: e.source || '',
+            createdAt: e.created_at || new Date().toISOString(),
+            updatedAt: e.updated_at || new Date().toISOString()
+          }));
+        if (formatted.length > 0) {
+          saveLocalExpenses(formatted, false);
+          recovered = true;
+          console.log(`⚡ Bootstrapped ${formatted.length} expenses from Supabase (Secondary)`);
+        }
+      }
+    }
+    return recovered;
+  } catch (err) {
+    console.warn('⚠️ Supabase bootstrap note:', err.message);
+    return false;
+  }
+};
+
+const bootstrapEmptyLocalFromFirebase = async () => {
+  if (!useFirebase || !db) return;
+  try {
+    const localUsers = getLocalUsers();
+    if (Object.keys(localUsers).length === 0) {
+      const usersSnapshot = await db.collection('users').get();
+      if (!usersSnapshot.empty) {
+        const cloudUsers = {};
+        const registry = loadProfilePhotosRegistry(PROFILE_PHOTOS_FILE);
+        usersSnapshot.forEach(doc => {
+          const uData = doc.data();
+          const uid = doc.id;
+          if (!uid || !uData || isUserDeleted(uid) || (uData.email && isUserDeleted(uData.email))) return;
+          const regEntry = getProfilePhotoRecord({ userId: uid, email: uData.email }, registry, PROFILE_PHOTOS_FILE);
+          const bestPic = pickBestProfilePic(regEntry ? regEntry.picture : '', uData.picture);
+          cloudUsers[uid] = { ...uData, id: uid, picture: bestPic || uData.picture || '' };
+        });
+        if (Object.keys(cloudUsers).length > 0) {
+          saveLocalUsers(cloudUsers, false);
+          console.log(`🔥 Bootstrapped ${Object.keys(cloudUsers).length} users from Firebase (Tertiary)`);
+        }
+      }
+    }
+    const localExps = getLocalExpenses();
+    if (localExps.length === 0) {
+      const expSnapshot = await db.collection('expenses').get();
+      if (!expSnapshot.empty) {
+        const restored = [];
+        expSnapshot.forEach(doc => {
+          const eData = doc.data();
+          if (!eData || (eData.userId && isUserDeleted(eData.userId))) return;
+          let createdAtStr = eData.createdAt;
+          if (eData.createdAt && typeof eData.createdAt.toDate === 'function') createdAtStr = eData.createdAt.toDate().toISOString();
+          else if (eData.createdAt && eData.createdAt._seconds) createdAtStr = new Date(eData.createdAt._seconds * 1000).toISOString();
+          restored.push({ ...eData, id: doc.id, createdAt: createdAtStr });
+        });
+        if (restored.length > 0) {
+          saveLocalExpenses(restored, false);
+          console.log(`🔥 Bootstrapped ${restored.length} expenses from Firebase (Tertiary)`);
+        }
+      }
     }
   } catch (err) {
-    console.warn('⚠️ Supabase auto-sync worker note:', err.message);
+    console.warn('⚠️ Firebase bootstrap note:', err.message);
   }
-}
+};
 
+// Startup & Periodic Sync: VPS Local (Primary) -> Supabase (Secondary, Push Only — No Pull)
+const runStartupAndPeriodicSync = async () => {
+  const localUsers = getLocalUsers();
+  const localExps = getLocalExpenses();
+  console.log(`🏠 VPS Local Primary active (${Object.keys(localUsers).length} users, ${localExps.length} expenses) — Push-Only sync to Supabase`);
+  await pushVPSToSupabase();
+};
 
-// Trigger Cloud Sync & Background Auto-Sync Timer
-if (useFirebase && db) {
-  syncFromFirebaseCloud();
-  setTimeout(runAutoSyncWorker, 3000);
-  setInterval(runAutoSyncWorker, 30000); // Continuous auto-sync every 30 seconds
-}
-
-if (useSupabase && supabase) {
-  syncFromSupabaseCloud();
-  setTimeout(runSupabaseAutoSyncWorker, 3000);
-  setInterval(runSupabaseAutoSyncWorker, 30000); // Continuous auto-sync every 30 seconds
-}
+runStartupAndPeriodicSync();
+setInterval(async () => {
+  await pushVPSToSupabase();
+}, 60000); // Push VPS Primary -> Supabase (Secondary) every 60s
 
 const getLocalInvites = () => {
   try {
@@ -3203,135 +3174,104 @@ app.get('/api/admin/users', async (req, res) => {
   try {
     const { month } = req.query; // e.g., '2026-08' or 'all'
     let usersObj = { ...getLocalUsers() };
-    let allExpenses = [];
+    let allExpenses = getLocalExpenses();
 
     await loadUserApprovalsFromCloud();
 
     let registry = loadProfilePhotosRegistry(PROFILE_PHOTOS_FILE);
     let healedUsersLocal = false;
 
-    if (useSupabase && supabase) {
+    // Heal any local user photos from permanent profile_photos.json registry
+    for (const [uid, loc] of Object.entries(usersObj)) {
+      if (!loc || typeof loc !== 'object') continue;
+      if (isUserDeleted(uid) || (loc.email && isUserDeleted(loc.email))) continue;
+      const regEntry = getProfilePhotoRecord({ userId: loc.id || uid, email: loc.email }, registry, PROFILE_PHOTOS_FILE);
+      if (regEntry && !isRealProfilePic(loc.picture)) {
+        usersObj[uid] = { ...loc, picture: regEntry.picture };
+        healedUsersLocal = true;
+      }
+    }
+    if (healedUsersLocal) {
+      saveLocalUsers(usersObj, false);
+    }
+
+    // Fallback to Secondary (Supabase) only if VPS local is empty
+    if ((Object.keys(usersObj).length === 0 || allExpenses.length === 0) && useSupabase && supabase) {
       try {
-        const { data: spUsers } = await supabase.from('users').select('*');
-        if (spUsers && Array.isArray(spUsers)) {
-          spUsers.forEach(u => {
-            if (!u || !u.id || isUserDeleted(u.id) || (u.email && isUserDeleted(u.email))) return;
-            const loc = usersObj[u.id] || {};
-            const regEntry = getProfilePhotoRecord({ userId: u.id, email: u.email || loc.email }, registry, PROFILE_PHOTOS_FILE);
-            let bestPic = '';
-            const cloudIsCustom = isCustomUploadedProfilePic(u.picture);
-            const cloudUpdated = u.updated_at ? new Date(u.updated_at).getTime() : 0;
-            const regUpdated = regEntry && regEntry.updatedAt ? new Date(regEntry.updatedAt).getTime() : 0;
-
-            if (cloudIsCustom && (!regEntry || (cloudUpdated > regUpdated && u.picture.trim() !== regEntry.picture))) {
-              bestPic = u.picture.trim();
-              const upRes = upsertProfilePhotoRecord(
-                { userId: u.id, email: u.email || loc.email || '', name: u.name || loc.name || '', picture: bestPic, updatedAt: u.updated_at || new Date().toISOString() },
-                { registry, filePath: PROFILE_PHOTOS_FILE, persist: true }
-              );
-              registry = upRes.registry;
-            } else {
-              bestPic = pickBestProfilePic(regEntry ? regEntry.picture : '', loc.picture, u.picture);
-            }
-
-            if (!isRealProfilePic(u.picture) && isRealProfilePic(bestPic)) {
-              syncSupabaseUserPictureIfNeeded(u.id, bestPic, u.email || loc.email);
-            }
-            if (!isRealProfilePic(loc.picture) && isRealProfilePic(bestPic)) {
-              healedUsersLocal = true;
-            }
-
-            usersObj[u.id] = {
-              ...loc,
-              ...u,
-              id: u.id,
-              name: u.name || loc.name || 'User',
-              email: u.email || loc.email || '',
-              role: u.role || loc.role || 'user',
-              deactivated: typeof u.deactivated === 'boolean' ? u.deactivated : !!loc.deactivated,
-              picture: bestPic || loc.picture || u.picture || '',
-              phone: u.phone || '',
-              whatsapp: u.whatsapp || '',
-              createdAt: u.created_at,
-              updatedAt: u.updated_at
-            };
-          });
-          if (healedUsersLocal) {
-            saveLocalUsers(usersObj, false);
+        if (Object.keys(usersObj).length === 0) {
+          const { data: spUsers } = await supabase.from('users').select('*');
+          if (spUsers && Array.isArray(spUsers)) {
+            spUsers.forEach(u => {
+              if (!u || !u.id || isUserDeleted(u.id) || (u.email && isUserDeleted(u.email))) return;
+              const regEntry = getProfilePhotoRecord({ userId: u.id, email: u.email }, registry, PROFILE_PHOTOS_FILE);
+              const bestPic = pickBestProfilePic(regEntry ? regEntry.picture : '', u.picture);
+              usersObj[u.id] = {
+                ...u,
+                id: u.id,
+                name: u.name || 'User',
+                email: u.email || '',
+                role: u.role || 'user',
+                deactivated: Boolean(u.deactivated),
+                picture: bestPic || u.picture || '',
+                phone: u.phone || '',
+                whatsapp: u.whatsapp || '',
+                createdAt: u.created_at,
+                updatedAt: u.updated_at
+              };
+            });
           }
         }
-
-        const { data: spExpenses } = await supabase.from('expenses').select('*').order('created_at', { ascending: false });
-        if (spExpenses && Array.isArray(spExpenses)) {
-          allExpenses = spExpenses.map(e => ({
-            ...e,
-            userId: e.user_id,
-            paymentStatus: e.payment_status,
-            paymentBillUrl: e.payment_bill_url,
-            settledAt: e.settled_at,
-            createdAt: e.created_at,
-            updatedAt: e.updated_at
-          }));
-          allExpenses.sort((a, b) => new Date(b.createdAt || b.created_at || b.date || 0) - new Date(a.createdAt || a.created_at || a.date || 0));
+        if (allExpenses.length === 0) {
+          const { data: spExpenses } = await supabase.from('expenses').select('*').order('created_at', { ascending: false });
+          if (spExpenses && Array.isArray(spExpenses)) {
+            allExpenses = spExpenses.map(e => ({
+              ...e,
+              userId: e.user_id,
+              paymentStatus: e.payment_status,
+              paymentBillUrl: e.payment_bill_url,
+              settledAt: e.settled_at,
+              createdAt: e.created_at,
+              updatedAt: e.updated_at
+            }));
+          }
         }
       } catch (spErr) {
-        console.warn('Supabase admin users fetch warning:', spErr.message);
+        console.warn('Supabase admin users fallback warning:', spErr.message);
       }
-    } else if (useFirebase && db) {
-      try {
-        // Fetch expenses from Firebase
-        const snapshot = await db.collection('expenses').get();
-        const fbExpenses = [];
-        snapshot.forEach(doc => {
-          const data = doc.data();
-          let createdAtStr = data.createdAt;
-          if (data.createdAt && typeof data.createdAt.toDate === 'function') {
-            createdAtStr = data.createdAt.toDate().toISOString();
-          } else if (data.createdAt && data.createdAt._seconds) {
-            createdAtStr = new Date(data.createdAt._seconds * 1000).toISOString();
-          }
-          fbExpenses.push({ id: doc.id, ...data, createdAt: createdAtStr });
-        });
-        if (fbExpenses.length > 0) {
-          allExpenses = fbExpenses;
-        }
+    }
 
-        // Fetch users from Firebase users collection
-        const localUsers = getLocalUsers();
-        usersObj = { ...localUsers }; // start with local users as base
-        try {
+    // Fallback to Tertiary (Firebase) only if still empty
+    if ((Object.keys(usersObj).length === 0 || allExpenses.length === 0) && useFirebase && db) {
+      try {
+        if (allExpenses.length === 0) {
+          const snapshot = await db.collection('expenses').get();
+          const fbExpenses = [];
+          snapshot.forEach(doc => {
+            const data = doc.data();
+            let createdAtStr = data.createdAt;
+            if (data.createdAt && typeof data.createdAt.toDate === 'function') createdAtStr = data.createdAt.toDate().toISOString();
+            else if (data.createdAt && data.createdAt._seconds) createdAtStr = new Date(data.createdAt._seconds * 1000).toISOString();
+            fbExpenses.push({ id: doc.id, ...data, createdAt: createdAtStr });
+          });
+          if (fbExpenses.length > 0) allExpenses = fbExpenses;
+        }
+        if (Object.keys(usersObj).length === 0) {
           const usersSnapshot = await db.collection('users').get();
           usersSnapshot.forEach(doc => {
             const fbUser = doc.data();
             const uid = fbUser.id || doc.id;
-            if (!uid) return;
-            if (isUserDeleted(uid) || (fbUser.email && isUserDeleted(fbUser.email))) return;
-            // Merge: local user data takes priority (especially approved field)
-            const localUser = localUsers[uid] || {};
-            const regEntry = getProfilePhotoRecord({ userId: uid, email: localUser.email || fbUser.email }, registry, PROFILE_PHOTOS_FILE);
-            const bestFbPic = pickBestProfilePic(regEntry ? regEntry.picture : '', localUser.picture, fbUser.picture);
-            usersObj[uid] = {
-              ...fbUser,
-              id: uid,
-              // Local 'approved' field is authoritative — Firebase may not have it
-              approved: localUser.approved !== undefined ? localUser.approved : fbUser.approved,
-              // Keep other local overrides
-              ...(localUser.id ? { name: localUser.name || fbUser.name } : {}),
-              picture: bestFbPic || localUser.picture || fbUser.picture || ''
-            };
+            if (!uid || isUserDeleted(uid) || (fbUser.email && isUserDeleted(fbUser.email))) return;
+            const regEntry = getProfilePhotoRecord({ userId: uid, email: fbUser.email }, registry, PROFILE_PHOTOS_FILE);
+            const bestFbPic = pickBestProfilePic(regEntry ? regEntry.picture : '', fbUser.picture);
+            usersObj[uid] = { ...fbUser, id: uid, picture: bestFbPic || fbUser.picture || '' };
           });
-          console.log(`📋 Admin users: loaded ${Object.keys(usersObj).length} users (Firebase + local merged)`);
-        } catch (fbUsersErr) {
-          console.warn('Firebase users collection fetch note:', fbUsersErr.message);
         }
       } catch (e) {
-        console.warn('Firebase admin users expenses fetch warning:', e.message);
-        usersObj = getLocalUsers();
+        console.warn('Firebase admin users fallback warning:', e.message);
       }
-    } else {
-      usersObj = getLocalUsers();
-      allExpenses = getLocalExpenses();
     }
+
+    allExpenses.sort((a, b) => new Date(b.createdAt || b.created_at || b.date || 0) - new Date(a.createdAt || a.created_at || a.date || 0));
 
     if (month && month !== 'all') {
       allExpenses = allExpenses.filter(e => {
@@ -4322,62 +4262,59 @@ app.post('/api/admin/delete-settlement', async (req, res) => {
 
 app.get('/api/admin/all-expenses', async (req, res) => {
   try {
-    let allExpenses = [];
-    let usersObj = {};
+    let allExpenses = getLocalExpenses();
+    let usersObj = getLocalUsers();
 
-    if (useSupabase && supabase) {
+    // Fallback to Secondary (Supabase) only if VPS local is empty
+    if ((allExpenses.length === 0 || Object.keys(usersObj).length === 0) && useSupabase && supabase) {
       try {
-        const { data: spUsers } = await supabase.from('users').select('*');
-        if (spUsers && Array.isArray(spUsers)) {
-          spUsers.forEach(u => {
-            if (!u || !u.id) return;
-            if (isUserDeleted(u.id) || (u.email && isUserDeleted(u.email))) return;
-            usersObj[u.id] = u;
-          });
+        if (Object.keys(usersObj).length === 0) {
+          const { data: spUsers } = await supabase.from('users').select('*');
+          if (spUsers && Array.isArray(spUsers)) {
+            spUsers.forEach(u => {
+              if (!u || !u.id || isUserDeleted(u.id) || (u.email && isUserDeleted(u.email))) return;
+              usersObj[u.id] = u;
+            });
+          }
         }
-
-        const { data: spExpenses } = await supabase.from('expenses').select('*').order('created_at', { ascending: false });
-        if (spExpenses && Array.isArray(spExpenses)) {
-          allExpenses = spExpenses.map(e => ({
-            ...e,
-            userId: e.user_id,
-            paymentStatus: e.payment_status,
-            paymentBillUrl: e.payment_bill_url,
-            settledAt: e.settled_at,
-            createdAt: e.created_at,
-            updatedAt: e.updated_at
-          }));
-          allExpenses.sort((a, b) => new Date(b.createdAt || b.created_at || b.date || 0) - new Date(a.createdAt || a.created_at || a.date || 0));
+        if (allExpenses.length === 0) {
+          const { data: spExpenses } = await supabase.from('expenses').select('*').order('created_at', { ascending: false });
+          if (spExpenses && Array.isArray(spExpenses)) {
+            allExpenses = spExpenses.map(e => ({
+              ...e,
+              userId: e.user_id,
+              paymentStatus: e.payment_status,
+              paymentBillUrl: e.payment_bill_url,
+              settledAt: e.settled_at,
+              createdAt: e.created_at,
+              updatedAt: e.updated_at
+            }));
+          }
         }
       } catch (spErr) {
-        console.warn('Supabase admin all-expenses fetch warning:', spErr.message);
+        console.warn('Supabase admin all-expenses fallback warning:', spErr.message);
       }
-    } else if (useFirebase && db) {
+    }
+
+    // Fallback to Tertiary (Firebase) only if still empty
+    if (allExpenses.length === 0 && useFirebase && db) {
       try {
         const snapshot = await db.collection('expenses').get();
         const fbExpenses = [];
         snapshot.forEach(doc => {
           const data = doc.data();
           let createdAtStr = data.createdAt;
-          if (data.createdAt && typeof data.createdAt.toDate === 'function') {
-            createdAtStr = data.createdAt.toDate().toISOString();
-          } else if (data.createdAt && data.createdAt._seconds) {
-            createdAtStr = new Date(data.createdAt._seconds * 1000).toISOString();
-          }
+          if (data.createdAt && typeof data.createdAt.toDate === 'function') createdAtStr = data.createdAt.toDate().toISOString();
+          else if (data.createdAt && data.createdAt._seconds) createdAtStr = new Date(data.createdAt._seconds * 1000).toISOString();
           fbExpenses.push({ id: doc.id, ...data, createdAt: createdAtStr });
         });
-        if (fbExpenses.length > 0) {
-          allExpenses = fbExpenses;
-        }
-        usersObj = getLocalUsers();
+        if (fbExpenses.length > 0) allExpenses = fbExpenses;
       } catch (e) {
-        console.warn('Firebase admin expenses fetch warning:', e.message);
-        usersObj = getLocalUsers();
+        console.warn('Firebase admin expenses fallback warning:', e.message);
       }
-    } else {
-      allExpenses = getLocalExpenses();
-      usersObj = getLocalUsers();
     }
+
+    allExpenses.sort((a, b) => new Date(b.createdAt || b.created_at || b.date || 0) - new Date(a.createdAt || a.created_at || a.date || 0));
 
     const expensesWithUser = allExpenses
       .filter(exp => {
@@ -4662,25 +4599,38 @@ app.get('/api/expenses', async (req, res) => {
     const users = getLocalUsers();
     const validUserIds = getUserAliasIds(userId, users);
 
+    const localAll = getLocalExpenses();
+    if (localAll.length > 0) {
+      const expenses = localAll.filter(e => e && validUserIds.has(e.userId));
+      expenses.sort((a, b) => new Date(b.createdAt || b.date || 0) - new Date(a.createdAt || a.date || 0));
+      return res.json({ success: true, expenses });
+    }
+
+    // Fallback to Secondary (Supabase) only if VPS local is empty
     if (useSupabase && supabase) {
       try {
         const aliasArray = Array.from(validUserIds);
         const { data: spExpenses } = await supabase.from('expenses').select('*').in('user_id', aliasArray).order('created_at', { ascending: false });
-        const expenses = (spExpenses || []).map(e => ({
-          ...e,
-          userId: e.user_id,
-          paymentStatus: e.payment_status,
-          paymentBillUrl: e.payment_bill_url,
-          settledAt: e.settled_at,
-          createdAt: e.created_at,
-          updatedAt: e.updated_at
-        }));
-        expenses.sort((a, b) => new Date(b.createdAt || b.created_at || b.date || 0) - new Date(a.createdAt || a.created_at || a.date || 0));
-        return res.json({ success: true, expenses });
+        if (spExpenses && spExpenses.length > 0) {
+          const expenses = spExpenses.map(e => ({
+            ...e,
+            userId: e.user_id,
+            paymentStatus: e.payment_status,
+            paymentBillUrl: e.payment_bill_url,
+            settledAt: e.settled_at,
+            createdAt: e.created_at,
+            updatedAt: e.updated_at
+          }));
+          expenses.sort((a, b) => new Date(b.createdAt || b.created_at || b.date || 0) - new Date(a.createdAt || a.created_at || a.date || 0));
+          return res.json({ success: true, expenses });
+        }
       } catch (spErr) {
-        console.warn('Supabase fetch user expenses error:', spErr.message);
+        console.warn('Supabase fetch user expenses fallback error:', spErr.message);
       }
-    } else if (useFirebase) {
+    }
+
+    // Fallback to Tertiary (Firebase) only if still empty
+    if (useFirebase && db) {
       const expensesMap = new Map();
       for (const uid of validUserIds) {
         try {
@@ -4706,26 +4656,12 @@ app.get('/api/expenses', async (req, res) => {
           });
         } catch (qErr) {}
       }
-
-      // Merge local expenses so any bot-logged expense shows up instantly!
-      const localAll = getLocalExpenses();
-      localAll.filter(e => e && validUserIds.has(e.userId)).forEach(e => {
-        if (!expensesMap.has(e.id)) {
-          expensesMap.set(e.id, e);
-        }
-      });
-
       const expenses = Array.from(expensesMap.values());
       expenses.sort((a, b) => new Date(b.date || b.createdAt || 0) - new Date(a.date || a.createdAt || 0));
       return res.json({ success: true, expenses });
-
-    } else {
-      const all = getLocalExpenses();
-      let userExpenses = all.filter(e => validUserIds.has(e.userId));
-      userExpenses.sort((a, b) => new Date(b.createdAt || b.date || 0) - new Date(a.createdAt || a.date || 0));
-
-      return res.json({ success: true, expenses: userExpenses });
     }
+
+    return res.json({ success: true, expenses: [] });
   } catch (error) {
     console.error('Error fetching expenses:', error);
     res.status(500).json({ error: error.message });
@@ -4740,24 +4676,36 @@ app.get('/api/expenses/date/:date', authenticate, async (req, res) => {
     const users = getLocalUsers();
     const validUserIds = getUserAliasIds(userId, users);
 
+    const localAll = getLocalExpenses();
+    if (localAll.length > 0) {
+      const filtered = localAll.filter(e => e && validUserIds.has(e.userId) && e.date === date);
+      return res.json({ success: true, expenses: filtered });
+    }
+
+    // Fallback to Secondary (Supabase) only if VPS local is empty
     if (useSupabase && supabase) {
       try {
         const aliasArray = Array.from(validUserIds);
         const { data: spExpenses } = await supabase.from('expenses').select('*').in('user_id', aliasArray).eq('date', date);
-        const expenses = (spExpenses || []).map(e => ({
-          ...e,
-          userId: e.user_id,
-          paymentStatus: e.payment_status,
-          paymentBillUrl: e.payment_bill_url,
-          settledAt: e.settled_at,
-          createdAt: e.created_at,
-          updatedAt: e.updated_at
-        }));
-        return res.json({ success: true, expenses });
+        if (spExpenses && spExpenses.length > 0) {
+          const expenses = spExpenses.map(e => ({
+            ...e,
+            userId: e.user_id,
+            paymentStatus: e.payment_status,
+            paymentBillUrl: e.payment_bill_url,
+            settledAt: e.settled_at,
+            createdAt: e.created_at,
+            updatedAt: e.updated_at
+          }));
+          return res.json({ success: true, expenses });
+        }
       } catch (spErr) {
-        console.warn('Supabase fetch date expenses error:', spErr.message);
+        console.warn('Supabase fetch date expenses fallback error:', spErr.message);
       }
-    } else if (useFirebase) {
+    }
+
+    // Fallback to Tertiary (Firebase) only if still empty
+    if (useFirebase && db) {
       const expensesMap = new Map();
       for (const uid of validUserIds) {
         try {
@@ -4771,18 +4719,10 @@ app.get('/api/expenses/date/:date', authenticate, async (req, res) => {
           });
         } catch (_) {}
       }
-
-      const localAll = getLocalExpenses();
-      localAll.filter(e => e && validUserIds.has(e.userId) && e.date === date).forEach(e => {
-        if (!expensesMap.has(e.id)) expensesMap.set(e.id, e);
-      });
-
       return res.json({ success: true, expenses: Array.from(expensesMap.values()) });
-    } else {
-      const all = getLocalExpenses();
-      const filtered = all.filter(e => validUserIds.has(e.userId) && e.date === date);
-      return res.json({ success: true, expenses: filtered });
     }
+
+    return res.json({ success: true, expenses: [] });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -5273,9 +5213,12 @@ app.get('/api/stats', authenticate, async (req, res) => {
     const userId = req.userId;
     const users = getLocalUsers();
     const validUserIds = getUserAliasIds(userId, users);
+    const localAll = getLocalExpenses();
     let userExpenses = [];
 
-    if (useSupabase && supabase) {
+    if (localAll.length > 0) {
+      userExpenses = localAll.filter(e => e && validUserIds.has(e.userId));
+    } else if (useSupabase && supabase) {
       try {
         const aliasArray = Array.from(validUserIds);
         const { data: spExpenses } = await supabase.from('expenses').select('*').in('user_id', aliasArray);
@@ -5291,9 +5234,11 @@ app.get('/api/stats', authenticate, async (req, res) => {
           }));
         }
       } catch (spErr) {
-        console.warn('Supabase stats fetch error:', spErr.message);
+        console.warn('Supabase stats fallback error:', spErr.message);
       }
-    } else if (useFirebase) {
+    }
+
+    if (userExpenses.length === 0 && localAll.length === 0 && useFirebase && db) {
       const expensesMap = new Map();
       for (const uid of validUserIds) {
         try {
@@ -5302,9 +5247,6 @@ app.get('/api/stats', authenticate, async (req, res) => {
         } catch (_) {}
       }
       userExpenses = Array.from(expensesMap.values());
-    } else {
-      const localAll = getLocalExpenses();
-      userExpenses = localAll.filter(e => e && validUserIds.has(e.userId));
     }
 
     const totalExpense = userExpenses.reduce((sum, e) => sum + (e.total || 0), 0);
