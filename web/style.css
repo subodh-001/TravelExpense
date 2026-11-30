@@ -1,86 +1,64 @@
-/* ==================== APPLE LIQUID GLASS & SUNSET DOCK THEME ====================
-   60% Dominant Base  : Pure Apple White Canvas (#FFFFFF / #FAFAFC)
-   30% Complement     : Soft Apple Gray Cards & Surfaces (#F4F4F7 / #FFFFFF)
-   10% Accent CTA     : Solid Pitch Black Pills (#000000) & Sunset Pastel Dock
-============================================================================= */
+/* ==================== FGTECH LEDGER THEME (UNSLOP) ====================
+   Direction: Crisp, accountable, utilitarian. Warm ledger paper & transit ink.
+   ========================================================================== */
 :root {
-  /* 60% DOMINANT CANVAS BASE */
-  --bg-dark: #fafafc;
-  
-  /* 30% SECONDARY COMPLEMENT SURFACES */
+  /* Warm Neutral Ramp */
+  --bg-dark: #f7f6f2;
   --bg-card: #ffffff;
-  --bg-card-subtle: #f4f4f7;
-  --bg-card-hover: #ebebef;
-  --border-color: #e5e5ea;
-  --border-focus: #000000;
+  --bg-card-subtle: #efede7;
+  --bg-card-hover: #e7e4dc;
+  --border-color: rgba(20, 20, 19, 0.09);
+  --border-strong: rgba(20, 20, 19, 0.16);
+  --border-focus: #0047ff;
 
-  /* TYPOGRAPHY CONTRAST */
-  --text-main: #000000;
-  --text-muted: #6e6e73;
-  --text-dim: #8e8e93;
+  /* Three Text Roles */
+  --text-main: #141413;
+  --text-muted: #575652;
+  --text-dim: #76746e;
 
-  /* 10% ACCENT ACTION POPS */
-  --accent-primary: #000000;
-  --accent-primary-hover: #1c1c1e;
-  --accent-cyan: #007aff;
-  --accent-gold: #ff9500;
-  --accent-success: #34c759;
-  --accent-warning: #ff9500;
-  --accent-danger: #ff3b30;
-  --accent-purple: #af52de;
+  /* Single Deliberate Brand Accent + Toned Semantic Colors */
+  --accent-primary: #0047ff;
+  --accent-primary-hover: #0039cc;
+  --accent-cyan: #0047ff;
+  --accent-gold: #b45309;
+  --accent-success: #16a34a;
+  --accent-warning: #b45309;
+  --accent-danger: #dc2626;
+  --accent-purple: #0047ff;
 
-  /* SUNSET PASTEL DOCK GRADIENT */
-  --accent-dock-gradient: linear-gradient(135deg, #ffc3d0 0%, #e3d5fa 50%, #cbddf9 100%);
-  --shadow-dock: 0 14px 36px rgba(230, 180, 200, 0.45);
-  --shadow-glow: 0 10px 30px -5px rgba(0, 0, 0, 0.15);
-  --shadow-card: 0 4px 20px -2px rgba(0, 0, 0, 0.04), 0 2px 6px -1px rgba(0, 0, 0, 0.02);
-  --radius-lg: 24px;
-  --radius-md: 16px;
-  --radius-sm: 10px;
-  --transition-fast: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  /* Quiet Neutral Depth & Nested Radii */
+  --shadow-card: 0 1px 2px rgba(20, 20, 19, 0.04);
+  --shadow-float: 0 8px 24px rgba(20, 20, 19, 0.07);
+  --radius-lg: 16px;
+  --radius-md: 12px;
+  --radius-sm: 8px;
+  --radius-xs: 6px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: color 150ms var(--ease-out), background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), opacity 150ms var(--ease-out), transform 150ms var(--ease-out);
 }
 
 * {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  font-family: -apple-system, BlinkMacSystemFont, 'Plus Jakarta Sans', 'Outfit', sans-serif;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 body {
   background-color: var(--bg-dark);
-  background-image: 
-    radial-gradient(circle at 50% 0%, rgba(255, 240, 245, 0.8) 0%, rgba(250, 250, 252, 0) 60%),
-    radial-gradient(circle at 100% 30%, rgba(240, 230, 255, 0.6) 0%, rgba(250, 250, 252, 0) 50%);
   color: var(--text-main);
   min-height: 100vh;
   position: relative;
   overflow-x: hidden;
-  padding-bottom: 90px;
+  padding-bottom: 80px;
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Background Animated Glows */
-.bg-shape {
-  position: fixed;
-  border-radius: 50%;
-  filter: blur(120px);
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0.45;
-}
-.shape-1 {
-  width: 550px;
-  height: 550px;
-  background: radial-gradient(circle, rgba(199, 210, 254, 0.5) 0%, rgba(224, 231, 255, 0.2) 100%);
-  top: -150px;
-  right: -100px;
-}
-.shape-2 {
-  width: 600px;
-  height: 600px;
-  background: radial-gradient(circle, rgba(186, 230, 253, 0.4) 0%, rgba(248, 250, 252, 0) 100%);
-  bottom: -200px;
-  left: -120px;
+/* Ambient shapes removed — clean ledger surface */
+.bg-shape, .shape-1, .shape-2 {
+  display: none !important;
 }
 
 /* App Header */
@@ -2655,7 +2633,267 @@ img.landing-logo-img, img.auth-logo-img, .landing-logo img, .auth-brand-logo img
 
 
 
+/* ==================== UNSLOP LEDGER OVERRIDES & COMPONENTS ==================== */
+.mono-num {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-header {
+  background: #ffffff !important;
+  border-bottom: 1px solid var(--border-color) !important;
+  box-shadow: none !important;
+  padding: 12px 24px !important;
+  color: var(--text-main) !important;
+}
+
+.header-container {
+  max-width: 1360px !important;
+  gap: 16px !important;
+}
+
+.main-container {
+  max-width: 1360px !important;
+  margin: 24px auto !important;
+  padding: 0 24px !important;
+  gap: 24px !important;
+}
+
+/* Quiet Chrome Buttons & Controls */
+.btn,
+.ledger-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 8px !important;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid transparent;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: var(--transition-fast);
+  box-shadow: none !important;
+}
+
+.btn:active,
+.ledger-btn:active {
+  transform: scale(0.98);
+}
+
+.btn:focus-visible,
+.ledger-btn:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+.btn-primary,
+.ledger-btn-primary {
+  background: var(--text-main) !important;
+  color: #ffffff !important;
+  border-color: var(--text-main) !important;
+  font-weight: 500 !important;
+}
+.btn-primary:hover,
+.ledger-btn-primary:hover {
+  background: #2a2a28 !important;
+  transform: none !important;
+}
+
+.ledger-btn-accent {
+  background: var(--accent-primary) !important;
+  color: #ffffff !important;
+  border-color: var(--accent-primary) !important;
+  font-weight: 500 !important;
+}
+.ledger-btn-accent:hover {
+  background: var(--accent-primary-hover) !important;
+}
+
+.btn-secondary,
+.ledger-btn-secondary {
+  background: var(--bg-card) !important;
+  color: var(--text-main) !important;
+  border: 1px solid var(--border-strong) !important;
+}
+.btn-secondary:hover,
+.ledger-btn-secondary:hover {
+  background: var(--bg-card-subtle) !important;
+}
+
+.btn-danger,
+.ledger-btn-danger {
+  background: #ffffff !important;
+  color: var(--accent-danger) !important;
+  border: 1px solid rgba(220, 38, 38, 0.25) !important;
+}
+.btn-danger:hover,
+.ledger-btn-danger:hover {
+  background: rgba(220, 38, 38, 0.06) !important;
+}
+
+.btn-sm {
+  height: 32px !important;
+  padding: 0 12px !important;
+  font-size: 13px !important;
+}
+
+/* Ledger Cards & Sections */
+.ledger-card,
+.kpi-card,
+.table-container {
+  background: var(--bg-card) !important;
+  border: 1px solid var(--border-color) !important;
+  border-radius: 12px !important;
+  box-shadow: var(--shadow-card) !important;
+  backdrop-filter: none !important;
+}
+
+.kpi-card:hover {
+  transform: none !important;
+  border-color: var(--border-strong) !important;
+  box-shadow: var(--shadow-card) !important;
+}
+
+.kpi-label {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  color: var(--text-muted) !important;
+}
+
+.kpi-value {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-variant-numeric: tabular-nums !important;
+  font-size: 28px !important;
+  line-height: 1.15 !important;
+  font-weight: 500 !important;
+  color: var(--text-main) !important;
+}
+
+.kpi-subtext {
+  font-size: 12px !important;
+  color: var(--text-dim) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tables: Sentence case, quiet hairlines, tabular numbers */
+.table-header {
+  background: #ffffff !important;
+  border-bottom: 1px solid var(--border-color) !important;
+  padding: 16px 20px !important;
+}
+
+.excel-table th {
+  background: var(--bg-card-subtle) !important;
+  color: var(--text-muted) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  text-transform: none !important;
+  letter-spacing: 0.01em !important;
+  padding: 12px 16px !important;
+  border-bottom: 1px solid var(--border-color) !important;
+}
+
+.excel-table td {
+  padding: 12px 16px !important;
+  font-size: 13px !important;
+  color: var(--text-main) !important;
+  border-bottom: 1px solid var(--border-color) !important;
+  font-weight: 400 !important;
+}
+
+.excel-table tbody tr:hover td {
+  background: #faf9f6 !important;
+}
+
+.col-numeric {
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* Quiet Badges & Signature Status Dot */
+.badge,
+.ledger-badge {
+  background: var(--bg-card-subtle) !important;
+  color: var(--text-muted) !important;
+  border: 1px solid var(--border-color) !important;
+  border-radius: 6px !important;
+  padding: 2px 8px !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  font-family: 'JetBrains Mono', ui-monospace, monospace !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+.ledger-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-main);
+}
+.ledger-status::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.ledger-status-paid::before { background: var(--accent-success); }
+.ledger-status-pending::before { background: var(--accent-warning); }
+
+/* Quiet Inputs */
+.ledger-input,
+.search-box {
+  background: #ffffff !important;
+  border: 1px solid var(--border-strong) !important;
+  border-radius: 8px !important;
+  transition: border-color 150ms var(--ease-out);
+}
+.ledger-input:focus,
+.search-box:focus-within {
+  border-color: var(--accent-primary) !important;
+}
+
+/* Uniform 16px Line Icons taking text role color */
+.app-header i,
+.main-container i {
+  font-size: 15px;
+}
+
+/* Mobile Nav Bar: Clean Neutral Chrome */
+.mobile-nav-bar {
+  background: #ffffff !important;
+  border-top: 1px solid var(--border-color) !important;
+  box-shadow: none !important;
+}
+.mobile-nav-bar .nav-item {
+  color: var(--text-muted) !important;
+}
+.mobile-nav-bar .nav-item.active {
+  color: var(--accent-primary) !important;
+}
+
+@media (max-width: 768px) {
+  .mobile-nav-bar.nav-visible {
+    background: #ffffff !important;
+    border-top: 1px solid var(--border-color) !important;
+  }
+}
+
+/* Remove all decorative pulsing */
+.status-dot {
+  animation: none !important;
+  box-shadow: none !important;
+}
+
 @keyframes pendingPulse {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.08); opacity: 0.85; }
+  0%, 100% { transform: none; opacity: 1; }
 }

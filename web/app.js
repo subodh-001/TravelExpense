@@ -1295,10 +1295,10 @@ function populateMonthSelector() {
     const isCurrent = m === CURRENT_YEAR_MONTH;
     const label = `${monthName}${isCurrent ? ' (Current)' : ''}`;
     
-    html += `<option value="${m}" style="background-color: #ffffff; color: #0f172a; font-weight: 600;" ${state.selectedMonth === m ? 'selected' : ''}>📅 ${label}</option>`;
+    html += `<option value="${m}" style="background-color: #ffffff; color: #141413; font-weight: 500;" ${state.selectedMonth === m ? 'selected' : ''}>${label}</option>`;
   });
 
-  html += `<option value="ALL" style="background-color: #ffffff; color: #0f172a; font-weight: 600;" ${state.selectedMonth === 'ALL' ? 'selected' : ''}>🌐 All Months (Historical)</option>`;
+  html += `<option value="ALL" style="background-color: #ffffff; color: #141413; font-weight: 500;" ${state.selectedMonth === 'ALL' ? 'selected' : ''}>All months</option>`;
   monthFilter.innerHTML = html;
 }
 
@@ -1328,10 +1328,10 @@ function populateUserMonthSelector() {
     const monthName = dateObj.toLocaleString('en-US', { month: 'long', year: 'numeric' });
     const isCurrent = m === CURRENT_YEAR_MONTH;
     const label = `${monthName}${isCurrent ? ' (Current)' : ''}`;
-    html += `<option value="${m}" ${m === currentValue ? 'selected' : ''}>📅 ${label}</option>`;
+    html += `<option value="${m}" ${m === currentValue ? 'selected' : ''}>${label}</option>`;
   });
 
-  html += `<option value="all" ${currentValue === 'all' ? 'selected' : ''}>📅 All Months</option>`;
+  html += `<option value="all" ${currentValue === 'all' ? 'selected' : ''}>All months</option>`;
   userMonthSelect.innerHTML = html;
 }
 
@@ -1391,13 +1391,59 @@ function renderView() {
   renderUserEntriesList();
 }
 
+async function compressReceiptImageIfNeeded(file) {
+  if (!file || !file.type || !file.type.startsWith('image/') || file.type === 'image/gif') {
+    return file;
+  }
+  // Compress images larger than 600KB so mobile WebView & camera uploads don't OOM or stall
+  if (file.size <= 600 * 1024) return file;
+  return new Promise((resolve) => {
+    const img = new Image();
+    const objUrl = URL.createObjectURL(file);
+    img.onload = () => {
+      try {
+        const maxDim = 1600;
+        let w = img.naturalWidth || img.width;
+        let h = img.naturalHeight || img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+          else { w = Math.round((w * maxDim) / h); h = maxDim; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        canvas.toBlob((blob) => {
+          URL.revokeObjectURL(objUrl);
+          if (blob && blob.size > 0 && blob.size < file.size) {
+            const safeName = (file.name || 'receipt.jpg').replace(/\.[^.]+$/, '.jpg');
+            resolve(new File([blob], safeName, { type: 'image/jpeg', lastModified: Date.now() }));
+          } else {
+            resolve(file);
+          }
+        }, 'image/jpeg', 0.8);
+      } catch (e) {
+        URL.revokeObjectURL(objUrl);
+        resolve(file);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objUrl);
+      resolve(file);
+    };
+    img.src = objUrl;
+  });
+}
+
 async function uploadFileToStorage(file) {
   if (!file) return '';
+  const preparedFile = await compressReceiptImageIfNeeded(file);
   try {
     const userFolder = getCloudinaryUserFolderName();
     const fileName = `receipt_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
     const cloudFormData = new FormData();
-    cloudFormData.append('file', file);
+    cloudFormData.append('file', preparedFile);
     cloudFormData.append('upload_preset', CLOUDINARY.uploadPreset);
     cloudFormData.append('public_id', `${userFolder}/${fileName}`);
 
@@ -1419,7 +1465,7 @@ async function uploadFileToStorage(file) {
   // Fallback to local server upload instead of Base64!
   try {
     const localFormData = new FormData();
-    localFormData.append('file', file);
+    localFormData.append('file', preparedFile);
 
     const localRes = await fetch(`${API_BASE_URL}/upload`, {
       method: 'POST',
@@ -1436,7 +1482,12 @@ async function uploadFileToStorage(file) {
     console.error('Local upload fallback failed:', localErr);
   }
 
-  // Final fallback to Base64 (only if both fail)
+  // Final fallback to Base64 (only if small enough to avoid WebView OOM)
+  if (preparedFile.size > 1500 * 1024) return '';
+  return await fileToBase64(preparedFile);
+}
+
+function fileToBase64(file) {
   return new Promise((resolve) => {
     const reader = new FileReader();
     reader.onload = (e) => resolve(e.target.result);
@@ -1817,12 +1868,12 @@ function renderMobileCards() {
     const status = exp.paymentStatus || 'pending';
     const isPaid = status === 'paid';
     const statusBadgeHtml = state.isReadOnlySharedView ? `
-      <span style="background:${isPaid ? 'rgba(16,185,129,0.2)' : 'rgba(245,158,11,0.2)'}; color:${isPaid ? '#34d399' : '#fbbf24'}; border:1px solid ${isPaid ? 'rgba(16,185,129,0.4)' : 'rgba(245,158,11,0.4)'}; padding:3px 8px; font-size:0.75rem; border-radius:12px; font-weight:600; display:inline-block; margin-top:4px;">
-        ${isPaid ? '✅ Paid & Settled' : '⏳ Payment Pending'}
+      <span class="ledger-status ${isPaid ? 'ledger-status-paid' : 'ledger-status-pending'}" style="margin-top:4px;">
+        ${isPaid ? 'Settled' : 'Pending'}
       </span>
     ` : `
-      <button type="button" onclick="togglePaymentStatus('${exp.id}', '${status}')" title="Click to toggle Payment Status" style="background:${isPaid ? 'rgba(16,185,129,0.2)' : 'rgba(245,158,11,0.2)'}; color:${isPaid ? '#34d399' : '#fbbf24'}; border:1px solid ${isPaid ? 'rgba(16,185,129,0.4)' : 'rgba(245,158,11,0.4)'}; padding:3px 8px; font-size:0.75rem; border-radius:12px; font-weight:600; cursor:pointer; display:inline-block; margin-top:4px;">
-        ${isPaid ? '✅ Paid & Settled' : '⏳ Payment Pending'}
+      <button type="button" onclick="togglePaymentStatus('${exp.id}', '${status}')" title="Toggle payment status" class="ledger-btn ledger-btn-secondary btn-sm" style="height:26px; padding:0 10px; margin-top:4px;">
+        <span class="ledger-status ${isPaid ? 'ledger-status-paid' : 'ledger-status-pending'}">${isPaid ? 'Settled' : 'Pending'}</span>
       </button>
     `;
 
@@ -1937,14 +1988,14 @@ function renderTable() {
     const isPaid = status === 'paid';
     const statusTdHtml = state.isReadOnlySharedView ? `
       <td>
-        <span style="background:${isPaid ? 'rgba(16,185,129,0.2)' : 'rgba(245,158,11,0.2)'}; color:${isPaid ? '#34d399' : '#fbbf24'}; border:1px solid ${isPaid ? 'rgba(16,185,129,0.4)' : 'rgba(245,158,11,0.4)'}; padding:3px 8px; font-size:0.75rem; border-radius:12px; font-weight:600; white-space:nowrap;">
-          ${isPaid ? '✅ Paid' : '⏳ Pending'}
+        <span class="ledger-status ${isPaid ? 'ledger-status-paid' : 'ledger-status-pending'}" style="white-space:nowrap;">
+          ${isPaid ? 'Settled' : 'Pending'}
         </span>
       </td>
     ` : `
       <td>
-        <button type="button" onclick="togglePaymentStatus('${exp.id}', '${status}')" title="Click to toggle Payment Status" style="background:${isPaid ? 'rgba(16,185,129,0.2)' : 'rgba(245,158,11,0.2)'}; color:${isPaid ? '#34d399' : '#fbbf24'}; border:1px solid ${isPaid ? 'rgba(16,185,129,0.4)' : 'rgba(245,158,11,0.4)'}; padding:3px 8px; font-size:0.75rem; border-radius:12px; font-weight:600; cursor:pointer; white-space:nowrap;">
-          ${isPaid ? '✅ Paid & Settled' : '⏳ Pending'}
+        <button type="button" onclick="togglePaymentStatus('${exp.id}', '${status}')" title="Toggle payment status" class="ledger-btn ledger-btn-secondary btn-sm" style="height:26px; padding:0 10px; white-space:nowrap;">
+          <span class="ledger-status ${isPaid ? 'ledger-status-paid' : 'ledger-status-pending'}">${isPaid ? 'Settled' : 'Pending'}</span>
         </button>
       </td>
     `;
@@ -2012,7 +2063,7 @@ function updateKPIs() {
 
   const totalSubtext = document.querySelector('.total-card .kpi-subtext');
   if (totalSubtext) {
-    totalSubtext.innerHTML = `<span style="color:#fbbf24; font-weight:600;">⏳ Pending: ₹${pendingTotal}</span> | <span style="color:#34d399; font-weight:600;">✅ Paid: ₹${paidTotal}</span>`;
+    totalSubtext.innerHTML = `<span class="mono-num" style="color:#b45309;">Pending: ₹${pendingTotal}</span> · <span class="mono-num" style="color:#16a34a;">Paid: ₹${paidTotal}</span>`;
   }
 
   const breakdown = { Metro: 0, Local: 0, 'Auto/Rapido': 0, Others: 0 };
@@ -2947,9 +2998,15 @@ function backToOtpStep1() {
 function toggleAuthPageView(view) {
   const signInView = document.getElementById('authPageSignInView');
   const signUpView = document.getElementById('authPageSignUpView');
+  const otp1 = document.getElementById('googleOtpStep1');
+  const otp2 = document.getElementById('googleOtpStep2');
+  const otp3 = document.getElementById('googleOtpStep3');
 
   if (signInView) signInView.style.display = 'block';
   if (signUpView) signUpView.style.display = 'none';
+  if (otp1) otp1.style.display = 'none';
+  if (otp2) otp2.style.display = 'none';
+  if (otp3) otp3.style.display = 'none';
   generateSignInCaptcha();
 }
 
@@ -3828,10 +3885,10 @@ function populateAdminMonthFilter() {
     d.setMonth(d.getMonth() - 1);
   }
 
-  let html = `<option value="all" ${selected === 'all' ? 'selected' : ''}>📅 All Months</option>`;
+  let html = `<option value="all" ${selected === 'all' ? 'selected' : ''}>All months</option>`;
   months.forEach(({ ym, label }) => {
     const isCurrent = ym === currentYM;
-    html += `<option value="${ym}" ${ym === selected ? 'selected' : ''}>📅 ${label}${isCurrent ? ' (Current)' : ''}</option>`;
+    html += `<option value="${ym}" ${ym === selected ? 'selected' : ''}>${label}${isCurrent ? ' (Current)' : ''}</option>`;
   });
   monthSelect.innerHTML = html;
 }
@@ -3862,10 +3919,10 @@ async function loadSuperAdminData() {
       if (totalUsersEl) totalUsersEl.textContent = data.totalSystemUsers || adminUsersCache.length;
       if (totalAmountEl) totalAmountEl.textContent = `₹${computedPendingTotal.toLocaleString('en-IN')}`;
       if (amountSubtextEl) {
-        amountSubtextEl.innerHTML = `⏳ Pending: <strong>₹${computedPendingTotal.toLocaleString('en-IN')}</strong> | ✅ Paid: <strong>₹${computedPaidTotal.toLocaleString('en-IN')}</strong>`;
+        amountSubtextEl.innerHTML = `<span class="mono-num">Pending: ₹${computedPendingTotal.toLocaleString('en-IN')}</span> · <span class="mono-num">Paid: ₹${computedPaidTotal.toLocaleString('en-IN')}</span>`;
       }
 
-      if (badgeEl) badgeEl.textContent = `${adminUsersCache.length} Users`;
+      if (badgeEl) badgeEl.textContent = `${adminUsersCache.length} users`;
 
       renderAdminUsersTable(adminUsersCache);
     }
