@@ -1934,11 +1934,11 @@ function renderMobileCards() {
     const isPaid = status === 'paid';
     const statusBadgeHtml = state.isReadOnlySharedView ? `
       <span class="ledger-status ${isPaid ? 'ledger-status-paid' : 'ledger-status-pending'}" style="margin-top:4px;">
-        ${isPaid ? 'Settled' : 'Pending'}
+        ${isPaid ? 'Paid' : 'Pending'}
       </span>
     ` : `
       <button type="button" onclick="togglePaymentStatus('${exp.id}', '${status}')" title="Toggle payment status" class="ledger-btn ledger-btn-secondary btn-sm" style="height:26px; padding:0 10px; margin-top:4px;">
-        <span class="ledger-status ${isPaid ? 'ledger-status-paid' : 'ledger-status-pending'}">${isPaid ? 'Settled' : 'Pending'}</span>
+        <span class="ledger-status ${isPaid ? 'ledger-status-paid' : 'ledger-status-pending'}">${isPaid ? 'Paid' : 'Pending'}</span>
       </button>
     `;
 
@@ -2054,13 +2054,13 @@ function renderTable() {
     const statusTdHtml = state.isReadOnlySharedView ? `
       <td>
         <span class="ledger-status ${isPaid ? 'ledger-status-paid' : 'ledger-status-pending'}" style="white-space:nowrap;">
-          ${isPaid ? 'Settled' : 'Pending'}
+          ${isPaid ? 'Paid' : 'Pending'}
         </span>
       </td>
     ` : `
       <td>
         <button type="button" onclick="togglePaymentStatus('${exp.id}', '${status}')" title="Toggle payment status" class="ledger-btn ledger-btn-secondary btn-sm" style="height:26px; padding:0 10px; white-space:nowrap;">
-          <span class="ledger-status ${isPaid ? 'ledger-status-paid' : 'ledger-status-pending'}">${isPaid ? 'Settled' : 'Pending'}</span>
+          <span class="ledger-status ${isPaid ? 'ledger-status-paid' : 'ledger-status-pending'}">${isPaid ? 'Paid' : 'Pending'}</span>
         </button>
       </td>
     `;
@@ -4301,8 +4301,8 @@ function renderAdminAllExpensesTable(expenses) {
 
     const isPaid = exp.paymentStatus === 'paid';
     const statusBadge = isPaid
-      ? `<span style="background: #ecfdf5; color: #047857; border: 1px solid #d1fae5; padding: 4px 8px; border-radius: 6px; font-weight: 700; font-size: 0.75rem;"><i class="fa-solid fa-check"></i> Settled</span>`
-      : `<span style="background: #fffbeb; color: #b45309; border: 1px solid #fef3c7; padding: 4px 8px; border-radius: 6px; font-weight: 700; font-size: 0.75rem;"><i class="fa-solid fa-clock"></i> Unsettled</span>`;
+      ? `<span style="background: #ecfdf5; color: #047857; border: 1px solid #d1fae5; padding: 4px 10px; border-radius: 6px; font-weight: 700; font-size: 0.78rem; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;"><i class="fa-solid fa-check"></i> Paid</span>`
+      : `<span style="background: #fffbeb; color: #b45309; border: 1px solid #fef3c7; padding: 4px 10px; border-radius: 6px; font-weight: 700; font-size: 0.78rem; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;"><i class="fa-solid fa-clock"></i> Pending</span>`;
 
     const categoryItem = exp.location || (exp.entries && exp.entries[0] ? exp.entries[0].type : 'Travel Item');
 
