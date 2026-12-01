@@ -274,7 +274,7 @@
             <i class="fa-solid fa-user-shield"></i> Admin panel
           </a>
 
-          <a id="headerChatWithTelegramBotBtn" href="https://t.me/FreegTravel_bot" target="_blank" onclick="return openTelegramBotLink(event, this.href);" class="ledger-btn ledger-btn-secondary btn-sm" title="Telegram Expense Bot (@FreegTravel_bot)">
+          <a id="headerChatWithTelegramBotBtn" href="https://t.me/FreegTravel_bot" target="_blank" onclick="return openTelegramBotLink(event, this.href);" class="ledger-btn ledger-btn-secondary btn-sm" style="display: none !important;" title="Telegram Expense Bot (@FreegTravel_bot)">
             <i class="fa-brands fa-telegram" style="color: #575652;"></i> Telegram bot
           </a>
 
@@ -432,17 +432,18 @@
         <!-- MY UPLOADED ENTRIES SECTION -->
         <section id="userEntriesSection" class="table-container">
           <div class="table-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
-            <h3 style="margin: 0; font-size: 16px; font-weight: 500; color: #141413; display: flex; align-items: center; gap: 8px;">
-              <i class="fa-solid fa-clock-rotate-left" style="color: #575652;"></i> My entries
-            </h3>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex: 1 1 200px;">
+              <h3 style="margin: 0; font-size: 16px; font-weight: 500; color: #141413; display: flex; align-items: center; gap: 8px;">
+                <i class="fa-solid fa-clock-rotate-left" style="color: #575652;"></i> My Entries
+              </h3>
+              <span id="userEntriesCountBadge" class="ledger-badge">0 Entries</span>
+            </div>
 
             <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
               <!-- Month Filter Dropdown -->
               <select id="userMonthFilter" class="ledger-input" style="height: 32px; padding: 0 12px; font-weight: 500; font-size: 13px; color: #141413; cursor: pointer;" onchange="applyUserMonthFilter()">
                 <!-- Populated dynamically -->
               </select>
-
-              <span id="userEntriesCountBadge" class="ledger-badge">0 entries</span>
             </div>
           </div>
 
