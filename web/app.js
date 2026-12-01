@@ -5203,9 +5203,9 @@ async function toggleInspectUserDeactivated() {
           const title = document.getElementById('inspectUserNameTitle');
           if (title) {
             if (data.deactivated) {
-              title.innerHTML = `${user.name}'s Expense Entries <span style="background:#fef2f2;color:#dc2626;border:1px solid #fecaca;font-size:0.7rem;padding:2px 8px;border-radius:6px;font-weight:800;margin-left:6px;vertical-align:middle;"><i class="fa-solid fa-user-slash"></i> Deactivated (Audit Only)</span>`;
+              title.innerHTML = `${user.name} <span style="background:#fef2f2;color:#dc2626;border:1px solid #fecaca;font-size:0.7rem;padding:2px 8px;border-radius:6px;font-weight:800;margin-left:6px;vertical-align:middle;"><i class="fa-solid fa-user-slash"></i> Deactivated (Audit Only)</span>`;
             } else {
-              title.textContent = `${user.name}'s Expense Entries`;
+              title.textContent = user.name || 'Member';
             }
           }
           const msg = data.deactivated
@@ -5235,9 +5235,9 @@ async function inspectUserExpenses(userId) {
   if (avatar) avatar.src = getUserAvatarUrl(user);
   if (title) {
     if (user.deactivated) {
-      title.innerHTML = `${user.name}'s Expense Entries <span style="background:#fef2f2;color:#dc2626;border:1px solid #fecaca;font-size:0.7rem;padding:2px 8px;border-radius:6px;font-weight:800;margin-left:6px;vertical-align:middle;"><i class="fa-solid fa-user-slash"></i> Deactivated (Audit Only)</span>`;
+      title.innerHTML = `${user.name} <span style="background:#fef2f2;color:#dc2626;border:1px solid #fecaca;font-size:0.7rem;padding:2px 8px;border-radius:6px;font-weight:800;margin-left:6px;vertical-align:middle;"><i class="fa-solid fa-user-slash"></i> Deactivated (Audit Only)</span>`;
     } else {
-      title.textContent = `${user.name}'s Expense Entries`;
+      title.textContent = user.name || 'Member';
     }
   }
   if (emailSub) emailSub.textContent = user.email || '';
@@ -5278,7 +5278,7 @@ function updateInspectUserBillProofCard() {
       <div style="display: flex; align-items: center; gap: 14px;">
         <img src="${billUrl}" style="width: 54px; height: 54px; border-radius: 8px; border: 1.5px solid #059669; object-fit: cover; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.1);" onclick="window.open('${billUrl}', '_blank')" title="Click to view full size photo" />
         <div>
-          <span style="color: #047857; font-weight: 800; font-size: 0.9rem; display: block;"><i class="fa-solid fa-circle-check"></i> Payment Proof Uploaded (Settled)</span>
+          <span style="color: #047857; font-weight: 700; font-size: 13px; display: block;"><i class="fa-solid fa-circle-check"></i> Payment proof uploaded (Paid)</span>
           <a href="${billUrl}" target="_blank" style="color: #2563eb; font-weight: 700; font-size: 0.8rem; text-decoration: underline;"><i class="fa-solid fa-expand"></i> Click photo to view full image</a>
         </div>
       </div>
@@ -5480,10 +5480,10 @@ function populateInspectUserMonthSelector() {
     const monthName = dateObj.toLocaleString('en-US', { month: 'long', year: 'numeric' });
     const isCurrent = m === CURRENT_YEAR_MONTH;
     const label = `${monthName}${isCurrent ? ' (Current)' : ''}`;
-    html += `<option value="${m}" ${m === selectedMonthFromAdmin ? 'selected' : ''}>📅 ${label}</option>`;
+    html += `<option value="${m}" ${m === selectedMonthFromAdmin ? 'selected' : ''}>${label}</option>`;
   });
   // 'All Months' option — selected when admin had 'all' or we default to it
-  html += `<option value="ALL" ${selectedMonthFromAdmin === 'ALL' ? 'selected' : ''}>🌐 All Months (Historical)</option>`;
+  html += `<option value="ALL" ${selectedMonthFromAdmin === 'ALL' ? 'selected' : ''}>All months</option>`;
 
   select.innerHTML = html;
 }
@@ -5996,9 +5996,9 @@ function populateAccountMonthSelector() {
     const monthName = dateObj.toLocaleString('en-US', { month: 'long', year: 'numeric' });
     const isCurrent = m === CURRENT_YEAR_MONTH;
     const label = `${monthName}${isCurrent ? ' (Current)' : ''}`;
-    html += `<option value="${m}" ${m === CURRENT_YEAR_MONTH ? 'selected' : ''}>📅 ${label}</option>`;
+    html += `<option value="${m}" ${m === CURRENT_YEAR_MONTH ? 'selected' : ''}>${label}</option>`;
   });
-  html += `<option value="all">🌐 All Months (Historical)</option>`;
+  html += `<option value="all">All months</option>`;
 
   select.innerHTML = html;
 }

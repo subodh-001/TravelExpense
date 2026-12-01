@@ -15,7 +15,7 @@
   <!-- Google Identity Services SDK -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   
-  <link rel="stylesheet" href="style.css?v=20261130_unslop_v4" />
+  <link rel="stylesheet" href="style.css?v=20261201_unslop_v5" />
 </head>
 <body>
 
@@ -1523,64 +1523,56 @@
     <div class="modal-card" style="max-width: 920px; width: 95%; border-radius: 18px; background: #ffffff; padding: 24px; box-shadow: 0 25px 60px rgba(0,0,0,0.2); max-height: 90vh; display: flex; flex-direction: column;">
       
       <!-- Modal Header -->
-      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 14px; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
-        <div style="display: flex; align-items: center; gap: 12px;">
-          <img id="inspectUserAvatar" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMjAwIj48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMDAiIHI9Ijk4IiBmaWxsPSIjZGNlNWVlIiBzdHJva2U9IiMwZjE3MmEiIHN0cm9rZS13aWR0aD0iNCIvPjxwYXRoIGQ9Ik0gMTUgMTkwIEMgMjAgMTQwIDYwIDEyNSAxMjUgMTM4IEMgMTcwIDE0OCAxODUgMTY1IDE5MCAxOTAgWiIgZmlsbD0iI2ZmZmZmZiIvPjxjaXJjbGUgY3g9IjEzMiIgY3k9IjY4IiByPSIzOCIgZmlsbD0iI2ZmZmZmZiIvPjwvc3ZnPg==" style="width: 44px; height: 44px; border-radius: 50%; border: 2px solid #0f172a; object-fit: cover;" />
-          <div>
-            <h3 id="inspectUserNameTitle" style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #0f172a;">Member Expenses</h3>
-            <span id="inspectUserEmailSub" style="font-size: 0.82rem; color: #64748b;">user@email.com</span>
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(20,20,19,0.08); padding-bottom: 10px; margin-bottom: 12px; flex-wrap: nowrap; gap: 8px;">
+        <div style="display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1;">
+          <img id="inspectUserAvatar" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyMDAgMjAwIj48Y2lyY2xlIGN4PSIxMDAiIGN5PSIxMDAiIHI9Ijk4IiBmaWxsPSIjZGNlNWVlIiBzdHJva2U9IiMwZjE3MmEiIHN0cm9rZS13aWR0aD0iNCIvPjxwYXRoIGQ9Ik0gMTUgMTkwIEMgMjAgMTQwIDYwIDEyNSAxMjUgMTM4IEMgMTcwIDE0OCAxODUgMTY1IDE5MCAxOTAgWiIgZmlsbD0iI2ZmZmZmZiIvPjxjaXJjbGUgY3g9IjEzMiIgY3k9IjY4IiByPSIzOCIgZmlsbD0iI2ZmZmZmZiIvPjwvc3ZnPg==" style="width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(20,20,19,0.16); object-fit: cover; flex-shrink: 0;" />
+          <div style="min-width: 0; flex: 1;">
+            <h3 id="inspectUserNameTitle" style="margin: 0; font-size: 15px; font-weight: 500; color: #141413; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Member</h3>
+            <span id="inspectUserEmailSub" style="font-size: 11px; color: #76746e; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">user@email.com</span>
           </div>
         </div>
 
-        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-          <span style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; font-size: 0.78rem; font-weight: 700; padding: 4px 10px; border-radius: 6px;">
-            <i class="fa-solid fa-eye"></i> View Only Mode
-          </span>
-          <button type="button" id="inspectToggleUserStatusBtn" onclick="toggleInspectUserDeactivated()" style="display: none; background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; font-size: 0.78rem; font-weight: 700; padding: 4px 11px; border-radius: 6px; cursor: pointer; align-items: center; gap: 5px;">
-            <i class="fa-solid fa-user-slash"></i> Deactivate User
-          </button>
-          <button type="button" onclick="closeModal(document.getElementById('inspectUserModal'))" style="border: none; background: none; font-size: 1.2rem; cursor: pointer; color: #64748b; padding: 4px;">
-            <i class="fa-solid fa-xmark"></i>
-          </button>
-        </div>
+        <button type="button" id="inspectToggleUserStatusBtn" onclick="toggleInspectUserDeactivated()" style="display: none; background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; font-size: 11px; font-weight: 500; padding: 4px 8px; border-radius: 6px; cursor: pointer; align-items: center; gap: 4px; flex-shrink: 0; white-space: nowrap;">
+          <i class="fa-solid fa-user-slash"></i> Deactivate
+        </button>
       </div>
 
       <!-- Controls & Filter Toolbar -->
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; background: #f8fafc; padding: 12px 16px; border-radius: 12px; border: 1px solid #e2e8f0;">
-        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-          <label style="font-size: 0.85rem; font-weight: 700; color: #334155;">Filter Month:</label>
-          <select id="inspectUserMonthFilter" style="padding: 7px 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; font-weight: 700; font-size: 0.85rem; color: #0f172a; cursor: pointer;" onchange="handleInspectUserMonthChange()">
+      <div class="inspect-toolbar" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px; background: #f7f6f2; padding: 12px; border-radius: 10px; border: 1px solid rgba(20,20,19,0.08);">
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%;">
+          <label style="font-size: 12px; font-weight: 500; color: #575652;">Month</label>
+          <select id="inspectUserMonthFilter" class="ledger-input" style="height: 30px; padding: 0 8px; font-weight: 500; font-size: 12px; color: #141413; cursor: pointer; flex: 1; min-width: 120px; max-width: 190px;" onchange="handleInspectUserMonthChange()">
             <!-- Populated dynamically -->
           </select>
-          <span id="inspectUserEntriesCountBadge" style="background: #e2e8f0; color: #0f172a; font-weight: 700; font-size: 0.8rem; padding: 4px 10px; border-radius: 20px;">0 Entries</span>
+          <span id="inspectUserEntriesCountBadge" class="ledger-badge">0 entries</span>
         </div>
 
-        <div style="display: flex; gap: 8px; align-items: center;">
-          <button type="button" class="btn" onclick="exportInspectUserExpensesExcel()" style="padding: 9px 18px; background: #059669; color: #ffffff; border: none; border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(5,150,105,0.25);">
-            <i class="fa-solid fa-file-excel"></i> Download (Excel)
+        <div class="inspect-export-actions" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="exportInspectUserExpensesExcel()" style="justify-content: center;">
+            <i class="fa-solid fa-file-excel" style="color: #16a34a;"></i> Excel
           </button>
-          <button type="button" class="btn" onclick="exportInspectUserExpensesCSV()" style="padding: 9px 18px; background: #2563eb; color: #ffffff; border: none; border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(37,99,235,0.25);">
-            <i class="fa-solid fa-file-csv"></i> Download (CSV)
+          <button type="button" class="btn btn-secondary btn-sm" onclick="exportInspectUserExpensesCSV()" style="justify-content: center;">
+            <i class="fa-solid fa-file-csv" style="color: #0047ff;"></i> CSV
           </button>
         </div>
       </div>
 
       <!-- Uploaded Payment Proof Section inside Inspect User Modal -->
-      <div id="inspectUserBillProofContainer" style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
-        <span style="font-size: 0.85rem; color: #64748b;"><i class="fa-solid fa-spinner fa-spin"></i> Checking payment proof status...</span>
+      <div id="inspectUserBillProofContainer" style="background: #ffffff; border: 1px solid rgba(20,20,19,0.1); border-radius: 10px; padding: 12px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+        <span style="font-size: 13px; color: #76746e;"><i class="fa-solid fa-spinner fa-spin"></i> Checking payment proof...</span>
       </div>
 
       <!-- Table Container -->
-      <div style="overflow-y: auto; flex: 1; border: 1px solid #e2e8f0; border-radius: 12px;">
-        <table style="width: 100%; border-collapse: collapse; text-align: left;">
-          <thead style="background: #f1f5f9; position: sticky; top: 0; z-index: 2;">
+      <div class="inspect-table-scroll" style="overflow-x: auto; overflow-y: auto; flex: 1; min-height: 260px; border: 1px solid rgba(20,20,19,0.1); border-radius: 10px;">
+        <table class="excel-table" style="width: 100%; border-collapse: collapse; text-align: left;">
+          <thead style="position: sticky; top: 0; z-index: 2;">
             <tr>
-              <th style="padding: 12px 16px; font-size: 0.78rem; font-weight: 800; color: #475569; text-transform: uppercase;">Date & Time</th>
-              <th style="padding: 12px 16px; font-size: 0.78rem; font-weight: 800; color: #475569; text-transform: uppercase;">Category</th>
-              <th style="padding: 12px 16px; font-size: 0.78rem; font-weight: 800; color: #475569; text-transform: uppercase;">Amount</th>
-              <th style="padding: 12px 16px; font-size: 0.78rem; font-weight: 800; color: #475569; text-transform: uppercase;">Comment</th>
-              <th style="padding: 12px 16px; font-size: 0.78rem; font-weight: 800; color: #475569; text-transform: uppercase;">Receipt</th>
-              <th style="padding: 12px 16px; font-size: 0.78rem; font-weight: 800; color: #475569; text-transform: uppercase;">Status</th>
+              <th style="white-space: nowrap;">Date &amp; time</th>
+              <th style="white-space: nowrap;">Category</th>
+              <th style="white-space: nowrap;" class="col-numeric">Amount</th>
+              <th style="white-space: nowrap;">Comment</th>
+              <th style="white-space: nowrap;">Receipt</th>
+              <th style="white-space: nowrap;">Status</th>
             </tr>
           </thead>
           <tbody id="inspectUserTableBody">

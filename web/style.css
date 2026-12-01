@@ -2987,6 +2987,26 @@ select:focus-visible {
     min-width: 0 !important;
     box-sizing: border-box !important;
   }
+
+  .inspect-export-actions {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+  .inspect-export-actions .btn {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  .inspect-table-scroll {
+    min-height: 280px !important;
+    max-height: 55vh !important;
+    overflow: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  #inspectUserModal .modal-card {
+    max-height: 92vh !important;
+  }
 }
 
 /* Remove all decorative pulsing */
