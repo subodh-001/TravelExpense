@@ -6658,11 +6658,11 @@ function setFeedbackRating(stars) {
   if (input) input.value = stars;
 
   const labels = {
-    1: '1 / 5 (Needs Big Improvement 😡)',
-    2: '2 / 5 (Below Average 😕)',
-    3: '3 / 5 (Average 🙂)',
-    4: '4 / 5 (Good 😊)',
-    5: '5 / 5 (Excellent 🤩)'
+    1: '1 / 5 · Poor',
+    2: '2 / 5 · Fair',
+    3: '3 / 5 · Average',
+    4: '4 / 5 · Good',
+    5: '5 / 5 · Excellent'
   };
   const labelEl = document.getElementById('feedbackRatingLabel');
   if (labelEl) labelEl.textContent = labels[stars] || `${stars} / 5`;

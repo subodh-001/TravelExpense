@@ -15,7 +15,7 @@
   <!-- Google Identity Services SDK -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   
-  <link rel="stylesheet" href="style.css?v=20261201_unslop_v5" />
+  <link rel="stylesheet" href="style.css?v=20261201_unslop_v6" />
 </head>
 <body>
 
@@ -316,7 +316,7 @@
             <i class="fa-solid fa-list-check" style="color: #059669;"></i> My Uploaded Entries
           </button>
 
-          <a id="drawerChatWithTelegramBotBtn" href="https://t.me/FreegTravel_bot" target="_blank" onclick="toggleUserSideDrawer()" style="width: 100%; text-align: left; padding: 12px 14px; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px; font-weight: 700; color: #0369a1; cursor: pointer; display: flex; align-items: center; gap: 10px; text-decoration: none;">
+          <a id="drawerChatWithTelegramBotBtn" href="https://t.me/FreegTravel_bot" target="_blank" onclick="toggleUserSideDrawer(); return openTelegramBotLink(event, this.href);" style="width: 100%; text-align: left; padding: 12px 14px; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px; font-weight: 700; color: #0369a1; cursor: pointer; display: flex; align-items: center; gap: 10px; text-decoration: none;">
             <i class="fa-brands fa-telegram" style="color: #0088cc; font-size: 1.1rem;"></i> Chat with Telegram Bot (@FreegTravel_bot)
           </a>
 
@@ -616,7 +616,7 @@
               <span id="accountFeedbackCountBadge" class="ledger-badge">0</span>
             </button>
             <button type="button" id="accountAdminSeeAllFeedbackBtn" onclick="openFeedbacksPage('admin')" class="ledger-btn ledger-btn-secondary" style="display: none;">
-              <i class="fa-solid fa-comments" style="color: #575652;"></i> All user feedbacks
+              <i class="fa-solid fa-comments" style="color: #575652;"></i> All feedbacks
             </button>
           </div>
         </div>
@@ -1751,88 +1751,88 @@
 
   <!-- USER FEEDBACK & SUGGESTIONS MODAL -->
   <div class="modal-overlay" id="feedbackModal">
-    <div class="modal-card modal-md" style="max-width: 520px; border-radius: 20px; overflow: hidden; box-shadow: 0 25px 60px rgba(0,0,0,0.25);">
-      <div class="modal-header" style="background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%); color: #ffffff; padding: 20px 24px;">
+    <div class="modal-card modal-md" style="max-width: 480px; border-radius: 14px; overflow: hidden; box-shadow: 0 12px 32px rgba(20,20,19,0.16); border: 1px solid rgba(20,20,19,0.1);">
+      <div class="modal-header" style="background: #ffffff; color: #141413; padding: 16px 20px; border-bottom: 1px solid rgba(20,20,19,0.08);">
         <div>
-          <h3 style="color: #ffffff; margin: 0; font-size: 1.25rem; font-weight: 800; display: flex; align-items: center; gap: 10px;">
-            <i class="fa-solid fa-comment-dots"></i> App Feedback & Suggestions
+          <h3 style="color: #141413; margin: 0; font-size: 16px; font-weight: 500; display: flex; align-items: center; gap: 8px;">
+            <i class="fa-solid fa-comment-dots" style="color: #575652;"></i> Share feedback
           </h3>
-          <p class="modal-subtitle" style="color: #e0e7ff; margin: 4px 0 0 0; font-size: 0.85rem;">
-            Bataiye kya kami hai ya kya update hona chahiye! Direct Super Admin ko deliver hoga.
+          <p class="modal-subtitle" style="color: #575652; margin: 4px 0 0 0; font-size: 13px;">
+            Report an issue or suggest a feature to help us improve FGTech.
           </p>
         </div>
-        <button type="button" class="close-btn" onclick="closeFeedbackModal()" style="color: #ffffff; background: rgba(255,255,255,0.18); border: none; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center;">
+        <button type="button" class="close-btn" onclick="closeFeedbackModal()" style="color: #76746e; background: #efede7; border: none; width: 30px; height: 30px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center;">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
 
-      <div class="modal-body" style="padding: 22px 24px; background: #ffffff;">
+      <div class="modal-body" style="padding: 20px; background: #ffffff;">
         <form id="feedbackForm" onsubmit="handleUserSubmitFeedback(event)">
           
           <!-- Category Selector -->
           <div style="margin-bottom: 16px;">
-            <label style="display: block; font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 8px;">
-              Feedback Category <span style="color:#ef4444">*</span>
+            <label style="display: block; font-size: 13px; font-weight: 500; color: #575652; margin-bottom: 8px;">
+              Category <span style="color:#dc2626">*</span>
             </label>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;" id="feedbackTypeOptions">
-              <label class="feedback-type-chip active" style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1.5px solid #4f46e5; background: #eef2ff; border-radius: 10px; cursor: pointer; font-size: 0.84rem; font-weight: 700; color: #4338ca;">
-                <input type="radio" name="feedbackType" value="update" checked onchange="handleFeedbackTypeChange(this)" style="accent-color: #4f46e5;" />
-                <span>🚀 Feature / Update</span>
+              <label class="feedback-type-chip active" style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid #0047ff; background: rgba(0,71,255,0.06); border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 500; color: #141413;">
+                <input type="radio" name="feedbackType" value="update" checked onchange="handleFeedbackTypeChange(this)" style="accent-color: #0047ff;" />
+                <span>Feature / Update</span>
               </label>
-              <label class="feedback-type-chip" style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1.5px solid #cbd5e1; background: #f8fafc; border-radius: 10px; cursor: pointer; font-size: 0.84rem; font-weight: 700; color: #475569;">
-                <input type="radio" name="feedbackType" value="missing" onchange="handleFeedbackTypeChange(this)" style="accent-color: #4f46e5;" />
-                <span>📝 Kya Kami Hai</span>
+              <label class="feedback-type-chip" style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid rgba(20,20,19,0.12); background: #f7f6f2; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 500; color: #575652;">
+                <input type="radio" name="feedbackType" value="missing" onchange="handleFeedbackTypeChange(this)" style="accent-color: #0047ff;" />
+                <span>Missing feature</span>
               </label>
-              <label class="feedback-type-chip" style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1.5px solid #cbd5e1; background: #f8fafc; border-radius: 10px; cursor: pointer; font-size: 0.84rem; font-weight: 700; color: #475569;">
-                <input type="radio" name="feedbackType" value="bug" onchange="handleFeedbackTypeChange(this)" style="accent-color: #4f46e5;" />
-                <span>🐛 Bug / Issue</span>
+              <label class="feedback-type-chip" style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid rgba(20,20,19,0.12); background: #f7f6f2; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 500; color: #575652;">
+                <input type="radio" name="feedbackType" value="bug" onchange="handleFeedbackTypeChange(this)" style="accent-color: #0047ff;" />
+                <span>Bug / Issue</span>
               </label>
-              <label class="feedback-type-chip" style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1.5px solid #cbd5e1; background: #f8fafc; border-radius: 10px; cursor: pointer; font-size: 0.84rem; font-weight: 700; color: #475569;">
-                <input type="radio" name="feedbackType" value="general" onchange="handleFeedbackTypeChange(this)" style="accent-color: #4f46e5;" />
-                <span>⭐ General Feedback</span>
+              <label class="feedback-type-chip" style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid rgba(20,20,19,0.12); background: #f7f6f2; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 500; color: #575652;">
+                <input type="radio" name="feedbackType" value="general" onchange="handleFeedbackTypeChange(this)" style="accent-color: #0047ff;" />
+                <span>General</span>
               </label>
             </div>
           </div>
 
           <!-- Star Rating -->
           <div style="margin-bottom: 16px;">
-            <label style="display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 6px;">
-              <span>App Experience Rating</span>
-              <span id="feedbackRatingLabel" style="font-size: 0.8rem; color: #4f46e5; font-weight: 700;">5 / 5 (Excellent)</span>
+            <label style="display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 500; color: #575652; margin-bottom: 6px;">
+              <span>Experience rating</span>
+              <span id="feedbackRatingLabel" class="mono-num" style="font-size: 12px; color: #141413; font-weight: 500;">5 / 5</span>
             </label>
-            <div id="feedbackStarRatingBox" style="display: flex; gap: 8px; font-size: 1.5rem; cursor: pointer;">
-              <i class="fa-solid fa-star star-btn active" data-rating="1" onclick="setFeedbackRating(1)" style="color: #f59e0b; transition: transform 0.15s ease;"></i>
-              <i class="fa-solid fa-star star-btn active" data-rating="2" onclick="setFeedbackRating(2)" style="color: #f59e0b; transition: transform 0.15s ease;"></i>
-              <i class="fa-solid fa-star star-btn active" data-rating="3" onclick="setFeedbackRating(3)" style="color: #f59e0b; transition: transform 0.15s ease;"></i>
-              <i class="fa-solid fa-star star-btn active" data-rating="4" onclick="setFeedbackRating(4)" style="color: #f59e0b; transition: transform 0.15s ease;"></i>
-              <i class="fa-solid fa-star star-btn active" data-rating="5" onclick="setFeedbackRating(5)" style="color: #f59e0b; transition: transform 0.15s ease;"></i>
+            <div id="feedbackStarRatingBox" style="display: flex; gap: 8px; font-size: 20px; cursor: pointer;">
+              <i class="fa-solid fa-star star-btn active" data-rating="1" onclick="setFeedbackRating(1)" style="color: #d97706;"></i>
+              <i class="fa-solid fa-star star-btn active" data-rating="2" onclick="setFeedbackRating(2)" style="color: #d97706;"></i>
+              <i class="fa-solid fa-star star-btn active" data-rating="3" onclick="setFeedbackRating(3)" style="color: #d97706;"></i>
+              <i class="fa-solid fa-star star-btn active" data-rating="4" onclick="setFeedbackRating(4)" style="color: #d97706;"></i>
+              <i class="fa-solid fa-star star-btn active" data-rating="5" onclick="setFeedbackRating(5)" style="color: #d97706;"></i>
             </div>
             <input type="hidden" id="feedbackRatingInput" value="5" />
           </div>
 
           <!-- Subject -->
           <div style="margin-bottom: 14px;">
-            <label style="display: block; font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 6px;">
-              Topic / Subject <span style="color:#ef4444">*</span>
+            <label style="display: block; font-size: 13px; font-weight: 500; color: #575652; margin-bottom: 6px;">
+              Subject <span style="color:#dc2626">*</span>
             </label>
-            <input type="text" id="feedbackSubjectInput" placeholder="e.g. Monthly PDF export button ya train pass category..." required style="width: 100%; padding: 11px 14px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-weight: 600; font-size: 0.9rem; box-sizing: border-box;" />
+            <input type="text" id="feedbackSubjectInput" placeholder="Short summary" required class="ledger-input" style="width: 100%; height: 40px; padding: 0 12px; font-size: 14px; box-sizing: border-box;" />
           </div>
 
           <!-- Description -->
           <div style="margin-bottom: 20px;">
-            <label style="display: block; font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 6px;">
-              Detailed Feedback / Suggestion <span style="color:#ef4444">*</span>
+            <label style="display: block; font-size: 13px; font-weight: 500; color: #575652; margin-bottom: 6px;">
+              Details <span style="color:#dc2626">*</span>
             </label>
-            <textarea id="feedbackMessageInput" rows="4" placeholder="Detail me bataiye kya kami hai ya kya update hona chahiye jisse aapka travel expense add karna aur easy ho sake..." required style="width: 100%; padding: 12px 14px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-weight: 500; font-size: 0.9rem; box-sizing: border-box; resize: vertical; line-height: 1.5; font-family: inherit;"></textarea>
+            <textarea id="feedbackMessageInput" rows="4" placeholder="Describe the issue or suggestion" required class="ledger-input" style="width: 100%; padding: 10px 12px; font-size: 14px; box-sizing: border-box; resize: vertical; line-height: 1.5; font-family: inherit;"></textarea>
           </div>
 
           <!-- Actions -->
-          <div style="display: flex; justify-content: flex-end; gap: 10px;">
-            <button type="button" class="btn btn-secondary" onclick="closeFeedbackModal()" style="padding: 10px 18px; font-weight: 700; font-size: 0.88rem; border-radius: 10px;">
+          <div style="display: flex; justify-content: flex-end; gap: 8px;">
+            <button type="button" class="btn btn-secondary" onclick="closeFeedbackModal()">
               Cancel
             </button>
-            <button type="submit" id="submitFeedbackBtn" class="btn btn-primary" style="background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%); color: #ffffff; padding: 10px 22px; font-weight: 800; font-size: 0.9rem; border: none; border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 14px rgba(79, 70, 229, 0.3);">
-              <i class="fa-solid fa-paper-plane"></i> Submit Feedback
+            <button type="submit" id="submitFeedbackBtn" class="btn btn-primary">
+              <i class="fa-solid fa-paper-plane"></i> Submit feedback
             </button>
           </div>
         </form>
