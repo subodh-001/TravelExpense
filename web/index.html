@@ -274,7 +274,7 @@
             <i class="fa-solid fa-user-shield"></i> Admin panel
           </a>
 
-          <a id="headerChatWithTelegramBotBtn" href="https://t.me/FreegTravel_bot" target="_blank" class="ledger-btn ledger-btn-secondary btn-sm" title="Telegram Expense Bot (@FreegTravel_bot)">
+          <a id="headerChatWithTelegramBotBtn" href="https://t.me/FreegTravel_bot" target="_blank" onclick="return openTelegramBotLink(event, this.href);" class="ledger-btn ledger-btn-secondary btn-sm" title="Telegram Expense Bot (@FreegTravel_bot)">
             <i class="fa-brands fa-telegram" style="color: #575652;"></i> Telegram bot
           </a>
 
@@ -560,7 +560,7 @@
                 <i class="fa-brands fa-telegram" style="font-size: 1.3rem; color: #0088cc;"></i>
                 <span id="accountTelegramLinkedText">Open Telegram bot and type: <code style="background: #e0f2fe; padding: 3px 7px; border-radius: 6px; color: #0369a1; font-weight: 800;">/link your_email</code></span>
               </div>
-              <a id="accountOpenTgBotBtn" href="https://t.me/FreegTravel_bot" target="_blank" style="background: #0088cc; color: white; border: none; border-radius: 8px; font-size: 0.8rem; font-weight: 700; padding: 8px 14px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;">
+              <a id="accountOpenTgBotBtn" href="https://t.me/FreegTravel_bot" target="_blank" onclick="return openTelegramBotLink(event, this.href);" style="background: #0088cc; color: white; border: none; border-radius: 8px; font-size: 0.8rem; font-weight: 700; padding: 8px 14px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;">
                 <i class="fa-solid fa-paper-plane"></i> 1-Click Link Telegram
               </a>
             </div>
@@ -596,19 +596,19 @@
         </div>
 
         <!-- Feedback & Suggestions Section for Users -->
-        <div class="ledger-card" style="padding: 24px; margin-bottom: 24px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 12px;">
+        <div class="ledger-card" style="padding: 20px; margin-bottom: 24px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
             <h3 style="margin: 0; font-size: 16px; font-weight: 500; color: #141413; display: flex; align-items: center; gap: 8px;">
               <i class="fa-solid fa-comment-dots" style="color: #575652;"></i> Feedback &amp; suggestions
             </h3>
             <span class="ledger-badge">Direct to admin</span>
           </div>
           <p style="font-size: 13px; color: #575652; margin: 0 0 16px 0; line-height: 1.5;">
-            App me kya kami hai ya kya naya update hona chahiye? Aapka har suggestion seedha Super Admin tak pahuchta hai.
+            We appreciate your feedback. Report an issue or suggest a feature to help us make the app better for everyone.
           </p>
 
-          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-            <button type="button" onclick="openFeedbackModal()" class="ledger-btn ledger-btn-primary">
+          <div class="feedback-card-actions" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <button type="button" onclick="openFeedbackModal()" class="ledger-btn ledger-btn-primary feedback-primary-btn">
               <i class="fa-solid fa-pen-to-square"></i> Share feedback
             </button>
             <button type="button" onclick="openFeedbacksPage('mine')" class="ledger-btn ledger-btn-secondary">
@@ -1306,7 +1306,7 @@
         <div style="display: flex; gap: 10px; justify-content: flex-end;">
           <button type="button" class="btn btn-secondary" onclick="closeModal(document.getElementById('settlePaymentModal'))" style="padding: 8px 16px; border-radius: 8px; font-weight: 700; font-size: 0.88rem;">Cancel</button>
           <button type="submit" id="submitSettleBtn" class="btn btn-primary" style="background: #0f172a; color: #ffffff; border: none; padding: 8px 18px; border-radius: 8px; font-weight: 800; font-size: 0.88rem; display: inline-flex; align-items: center; gap: 6px;">
-            <i class="fa-solid fa-paper-plane"></i> Settle & Email Receipt
+            <i class="fa-solid fa-paper-plane"></i> Pay & Send Receipt
           </button>
         </div>
       </form>

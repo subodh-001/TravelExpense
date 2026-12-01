@@ -2398,6 +2398,28 @@ window.alert = function(msg) {
 };
 
 // Toast notification helper
+function openTelegramBotLink(event, url) {
+  const isAndroidWebView = /;\s*wv\)/i.test(navigator.userAgent || '');
+  if (!isAndroidWebView) {
+    return true; // Normal browser: open target="_blank" normally
+  }
+  if (event) event.preventDefault();
+  const userEmail = (state.currentGoogleUser && state.currentGoogleUser.email) ? state.currentGoogleUser.email : 'your_email';
+  const copyText = `@FreegTravel_bot`;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(copyText).catch(() => {});
+  }
+  if (typeof showCustomModal === 'function') {
+    showCustomModal(
+      'Telegram Expense Bot',
+      `Open the Telegram app and search for <strong>@FreegTravel_bot</strong> (copied to clipboard).<br><br>Then send:<br><code style="background:#efede7;padding:4px 8px;border-radius:6px;display:inline-block;margin-top:4px;">/link ${escapeHtml(userEmail)}</code>`
+    );
+  } else {
+    showToast('Open Telegram and search @FreegTravel_bot (copied)');
+  }
+  return false;
+}
+
 function showToast(message) {
   let toast = document.getElementById('appToast');
   if (!toast) {
@@ -4762,7 +4784,7 @@ async function openSettleModal(userId) {
         proofContainer.innerHTML = `<span style="color: #d97706; font-weight: 600;">⏳ Payment Pending (Unsettled)</span>`;
       }
       if (submitBtn) {
-        submitBtn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> Settle & Email Receipt`;
+        submitBtn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> Pay & Send Receipt`;
       }
     }
   } catch (err) {
@@ -4844,7 +4866,7 @@ async function handleSettlePaymentSubmit(e) {
   } finally {
     if (btn) {
       btn.disabled = false;
-      btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Settle & Email Receipt';
+      btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Pay & Send Receipt';
     }
   }
 }

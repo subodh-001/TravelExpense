@@ -3007,6 +3007,23 @@ select:focus-visible {
   #inspectUserModal .modal-card {
     max-height: 92vh !important;
   }
+
+  .feedback-card-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+  .feedback-card-actions .feedback-primary-btn {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+  }
+  .feedback-card-actions .ledger-btn {
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: 0 10px !important;
+    font-size: 12px !important;
+  }
 }
 
 /* Remove all decorative pulsing */
