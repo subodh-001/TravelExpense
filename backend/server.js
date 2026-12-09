@@ -5515,10 +5515,230 @@ app.post('/api/ultramsg/webhook', async (req, res) => {
   }
 });
 
+// ==================== MONTHLY PENDING REIMBURSEMENT REMINDERS (5TH & 10TH) ====================
+const REMINDER_LOG_FILE = path.join(DATA_DIR, 'reminder_log.json');
+
+const getReminderLog = () => {
+  try {
+    if (!fs.existsSync(REMINDER_LOG_FILE)) return {};
+    return JSON.parse(fs.readFileSync(REMINDER_LOG_FILE, 'utf8') || '{}');
+  } catch (e) {
+    return {};
+  }
+};
+
+const saveReminderLog = (logObj) => {
+  try {
+    const tmp = `${REMINDER_LOG_FILE}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(logObj, null, 2));
+    fs.renameSync(tmp, REMINDER_LOG_FILE);
+  } catch (e) {
+    console.warn('Reminder log write warning:', e.message);
+  }
+};
+
+const getISTDateParts = (date = new Date()) => {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    hour12: false
+  }).formatToParts(date);
+  const map = {};
+  parts.forEach(p => { map[p.type] = p.value; });
+  const year = parseInt(map.year, 10);
+  const month = parseInt(map.month, 10);
+  const day = parseInt(map.day, 10);
+  const hour = parseInt(map.hour, 10) % 24;
+
+  // Previous month in YYYY-MM
+  const prevDate = new Date(Date.UTC(year, month - 2, 1));
+  const prevYear = prevDate.getUTCFullYear();
+  const prevMonthNum = String(prevDate.getUTCMonth() + 1).padStart(2, '0');
+  const prevMonthYM = `${prevYear}-${prevMonthNum}`;
+  const prevMonthLabel = prevDate.toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+  return { year, month, day, hour, prevMonthYM, prevMonthLabel };
+};
+
+const buildPendingReimbursementSummary = (targetMonthYM) => {
+  const users = getLocalUsers();
+  const expenses = getLocalExpenses();
+
+  const monthPendingExpenses = expenses.filter(e => {
+    if (!e) return false;
+    if (e.userId && isUserDeleted(e.userId)) return false;
+    const d = e.date || (e.createdAt ? String(e.createdAt).slice(0, 10) : '');
+    if (!d || !d.startsWith(targetMonthYM)) return false;
+    return (e.paymentStatus || 'pending') !== 'paid';
+  });
+
+  const breakdown = [];
+  let totalPendingAmount = 0;
+  let totalPendingEntries = 0;
+
+  Object.values(users).forEach(u => {
+    if (!u || !u.id || isUserDeleted(u.id) || (u.email && isUserDeleted(u.email))) return;
+    const validIds = getUserAliasIds(u.id, users);
+    const uExps = monthPendingExpenses.filter(e => e.userId && (validIds.has(e.userId) || validIds.has(String(e.userId).toLowerCase().trim())));
+    const amt = uExps.reduce((sum, e) => sum + Number(e.total || 0), 0);
+    if (amt > 0) {
+      totalPendingAmount += amt;
+      totalPendingEntries += uExps.length;
+      breakdown.push({
+        name: u.name || 'Member',
+        email: u.email || '',
+        pendingCount: uExps.length,
+        pendingAmount: amt
+      });
+    }
+  });
+
+  breakdown.sort((a, b) => b.pendingAmount - a.pendingAmount);
+  return { totalPendingAmount, totalPendingEntries, breakdown };
+};
+
+const getSuperAdminEmails = () => {
+  const emails = new Set(Array.from(PERMANENT_SUPER_ADMINS));
+  const users = getLocalUsers();
+  Object.values(users).forEach(u => {
+    if (u && u.email && u.role === 'super_admin' && !isUserDeleted(u.id) && !isUserDeleted(u.email)) {
+      emails.add(u.email.toLowerCase().trim());
+    }
+  });
+  return Array.from(emails);
+};
+
+const sendMonthlyPendingReminder = async ({ targetMonthYM, targetMonthLabel, reminderType = 'day5', force = false }) => {
+  const logKey = `${targetMonthYM}_${reminderType}`;
+  const log = getReminderLog();
+  if (!force && log[logKey]) {
+    return { skipped: true, reason: 'Already sent for ' + logKey };
+  }
+
+  const { totalPendingAmount, totalPendingEntries, breakdown } = buildPendingReimbursementSummary(targetMonthYM);
+  if (totalPendingAmount <= 0) {
+    if (!force) {
+      log[logKey] = `skipped_all_paid_${new Date().toISOString()}`;
+      saveReminderLog(log);
+    }
+    return { skipped: true, reason: `No pending amount for ${targetMonthLabel}` };
+  }
+
+  const isFollowUp = reminderType !== 'day5';
+  const subject = isFollowUp
+    ? `Follow-up Reminder: ₹${totalPendingAmount.toLocaleString('en-IN')} Still Pending for ${targetMonthLabel} — FGTech`
+    : `Reminder: ₹${totalPendingAmount.toLocaleString('en-IN')} Pending Reimbursement for ${targetMonthLabel} — FGTech`;
+
+  const rowsHtml = breakdown.map(m => `
+    <tr>
+      <td style="padding:10px 12px;border-bottom:1px solid #e5e7eb;font-size:13px;color:#111827;">
+        <strong>${m.name}</strong><br><span style="color:#6b7280;font-size:12px;">${m.email}</span>
+      </td>
+      <td style="padding:10px 12px;border-bottom:1px solid #e5e7eb;font-size:13px;color:#374151;text-align:center;">${m.pendingCount}</td>
+      <td style="padding:10px 12px;border-bottom:1px solid #e5e7eb;font-size:13px;font-weight:600;color:#b45309;text-align:right;">₹${m.pendingAmount.toLocaleString('en-IN')}</td>
+    </tr>
+  `).join('');
+
+  const html = `
+    <div style="font-family:Inter,Arial,sans-serif;max-width:580px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;">
+      <div style="background:#141413;color:#ffffff;padding:20px 24px;">
+        <h2 style="margin:0;font-size:18px;font-weight:600;">${isFollowUp ? 'Follow-up: Pending Reimbursements' : 'Monthly Reimbursement Reminder'}</h2>
+        <p style="margin:4px 0 0;font-size:13px;color:#d1d5db;">${targetMonthLabel} · FGTech Travel Ledger</p>
+      </div>
+      <div style="padding:24px;">
+        <p style="margin:0 0 16px;font-size:14px;color:#374151;line-height:1.5;">
+          ${isFollowUp
+            ? `Some travel expenses for <strong>${targetMonthLabel}</strong> are still pending settlement after the 5th of the month.`
+            : `Here is the pending travel reimbursement summary for <strong>${targetMonthLabel}</strong> ready for settlement.`}
+        </p>
+        <div style="background:#f7f6f2;border:1px solid #e5e7eb;border-radius:10px;padding:16px;margin-bottom:20px;">
+          <div style="font-size:12px;color:#6b7280;margin-bottom:4px;">Total Pending Amount (${totalPendingEntries} entries)</div>
+          <div style="font-size:26px;font-weight:700;color:#141413;">₹${totalPendingAmount.toLocaleString('en-IN')}</div>
+        </div>
+        <table style="width:100%;border-collapse:collapse;margin-bottom:20px;">
+          <thead>
+            <tr style="background:#f9fafb;border-bottom:1px solid #e5e7eb;">
+              <th style="padding:10px 12px;text-align:left;font-size:12px;color:#6b7280;">Member</th>
+              <th style="padding:10px 12px;text-align:center;font-size:12px;color:#6b7280;">Entries</th>
+              <th style="padding:10px 12px;text-align:right;font-size:12px;color:#6b7280;">Pending</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        <a href="https://fgtravel.alwaystherevault.com/#superadmin" style="display:inline-block;background:#0047ff;color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:8px;font-size:13px;font-weight:600;">Open Admin Control Panel</a>
+      </div>
+    </div>
+  `;
+
+  const recipients = getSuperAdminEmails();
+  let sentCount = 0;
+  for (const to of recipients) {
+    const resMail = await sendEmailNotification({
+      to,
+      subject,
+      html,
+      fromName: 'FGTech Travel Ledger'
+    });
+    if (resMail && resMail.success) sentCount++;
+  }
+
+  if (sentCount > 0 && !force) {
+    log[logKey] = new Date().toISOString();
+    saveReminderLog(log);
+  }
+  console.log(`📧 Monthly pending reminder (${logKey}): sent=${sentCount}/${recipients.length}, total=₹${totalPendingAmount}`);
+  return { success: sentCount > 0, sentCount, recipients, totalPendingAmount, totalPendingEntries, targetMonthYM };
+};
+
+const checkAndRunMonthlyPendingReminders = async () => {
+  try {
+    const { day, hour, prevMonthYM, prevMonthLabel } = getISTDateParts();
+    if (hour < 9) return; // Send from 9:00 AM IST onwards
+    // Every 5 days starting from the 5th (5th, 10th, 15th, 20th, 25th, 30th) until previous month pending is ₹0
+    if (day >= 5 && day % 5 === 0) {
+      await sendMonthlyPendingReminder({
+        targetMonthYM: prevMonthYM,
+        targetMonthLabel: prevMonthLabel,
+        reminderType: `day${day}`
+      });
+    }
+  } catch (err) {
+    console.warn('Monthly reminder scheduler note:', err.message);
+  }
+};
+
+// Manual test / trigger endpoint for Super Admins
+app.post('/api/admin/send-pending-reminder', authenticate, async (req, res) => {
+  try {
+    const users = getLocalUsers();
+    const requester = users[req.userId] || Object.values(users).find(u => u && (u.id === req.userId || u.email === req.userId));
+    const isSuper = requester && (requester.role === 'super_admin' || isPermanentSuperAdmin(requester.email || requester.id));
+    if (!isSuper) return res.status(403).json({ error: 'Super Admin access required' });
+
+    const { prevMonthYM, prevMonthLabel } = getISTDateParts();
+    const targetMonthYM = (req.body && req.body.month) || prevMonthYM;
+    let targetMonthLabel = prevMonthLabel;
+    if (targetMonthYM && /^\d{4}-\d{2}$/.test(targetMonthYM)) {
+      const [y, m] = targetMonthYM.split('-').map(Number);
+      targetMonthLabel = new Date(Date.UTC(y, m - 1, 1)).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    }
+    const reminderType = (req.body && req.body.reminderType) || 'day5';
+    const result = await sendMonthlyPendingReminder({ targetMonthYM, targetMonthLabel, reminderType, force: true });
+    return res.json(result);
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
 // ==================== START SERVER ====================
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
+  setTimeout(checkAndRunMonthlyPendingReminders, 30000);
+  setInterval(checkAndRunMonthlyPendingReminders, 60 * 60 * 1000); // Hourly IST check for 5th & 10th reminders
   console.log(`====================================================`);
   console.log(`🚀 Server running on http://localhost:${PORT}`);
   console.log(`📊 Mode: ${useSupabase ? 'Supabase PostgreSQL + Local Storage' : useFirebase ? 'Firebase Firestore + Storage' : 'Local File Storage'}`);
