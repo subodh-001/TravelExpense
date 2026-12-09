@@ -5634,41 +5634,43 @@ const sendMonthlyPendingReminder = async ({ targetMonthYM, targetMonthLabel, rem
 
   const rowsHtml = breakdown.map(m => `
     <tr>
-      <td style="padding:10px 12px;border-bottom:1px solid #e5e7eb;font-size:13px;color:#111827;">
-        <strong>${m.name}</strong><br><span style="color:#6b7280;font-size:12px;">${m.email}</span>
+      <td style="padding:10px 8px;border-bottom:1px solid #e5e7eb;font-size:13px;color:#111827;word-break:break-word;vertical-align:top;">
+        <strong style="display:block;color:#111827;">${m.name}</strong>
+        <span style="color:#6b7280;font-size:11px;word-break:break-all;display:block;">${m.email}</span>
+        <span style="color:#6b7280;font-size:11px;display:inline-block;margin-top:2px;">${m.pendingCount} entries</span>
       </td>
-      <td style="padding:10px 12px;border-bottom:1px solid #e5e7eb;font-size:13px;color:#374151;text-align:center;">${m.pendingCount}</td>
-      <td style="padding:10px 12px;border-bottom:1px solid #e5e7eb;font-size:13px;font-weight:600;color:#b45309;text-align:right;">₹${m.pendingAmount.toLocaleString('en-IN')}</td>
+      <td style="padding:10px 8px;border-bottom:1px solid #e5e7eb;font-size:14px;font-weight:700;color:#b45309;text-align:right;white-space:nowrap;vertical-align:middle;width:90px;">₹${m.pendingAmount.toLocaleString('en-IN')}</td>
     </tr>
   `).join('');
 
   const html = `
-    <div style="font-family:Inter,Arial,sans-serif;max-width:580px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;">
-      <div style="background:#141413;color:#ffffff;padding:20px 24px;">
-        <h2 style="margin:0;font-size:18px;font-weight:600;">${isFollowUp ? 'Follow-up: Pending Reimbursements' : 'Monthly Reimbursement Reminder'}</h2>
-        <p style="margin:4px 0 0;font-size:13px;color:#d1d5db;">${targetMonthLabel} · FGTech Travel Ledger</p>
+    <div style="font-family:Inter,Arial,sans-serif;max-width:560px;width:100%;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;">
+      <div style="background:#141413;color:#ffffff;padding:18px 20px;">
+        <h2 style="margin:0;font-size:17px;font-weight:600;">${isFollowUp ? 'Follow-up: Pending Reimbursements' : 'Monthly Reimbursement Reminder'}</h2>
+        <p style="margin:4px 0 0;font-size:12px;color:#d1d5db;">${targetMonthLabel} · FGTech Travel Ledger</p>
       </div>
-      <div style="padding:24px;">
-        <p style="margin:0 0 16px;font-size:14px;color:#374151;line-height:1.5;">
+      <div style="padding:18px 16px;">
+        <p style="margin:0 0 14px;font-size:13px;color:#374151;line-height:1.5;">
           ${isFollowUp
-            ? `Some travel expenses for <strong>${targetMonthLabel}</strong> are still pending settlement after the 5th of the month.`
+            ? `Some travel expenses for <strong>${targetMonthLabel}</strong> are still pending settlement.`
             : `Here is the pending travel reimbursement summary for <strong>${targetMonthLabel}</strong> ready for settlement.`}
         </p>
-        <div style="background:#f7f6f2;border:1px solid #e5e7eb;border-radius:10px;padding:16px;margin-bottom:20px;">
+        <div style="background:#f7f6f2;border:1px solid #e5e7eb;border-radius:10px;padding:14px 16px;margin-bottom:16px;">
           <div style="font-size:12px;color:#6b7280;margin-bottom:4px;">Total Pending Amount (${totalPendingEntries} entries)</div>
-          <div style="font-size:26px;font-weight:700;color:#141413;">₹${totalPendingAmount.toLocaleString('en-IN')}</div>
+          <div style="font-size:24px;font-weight:700;color:#141413;">₹${totalPendingAmount.toLocaleString('en-IN')}</div>
         </div>
-        <table style="width:100%;border-collapse:collapse;margin-bottom:20px;">
-          <thead>
-            <tr style="background:#f9fafb;border-bottom:1px solid #e5e7eb;">
-              <th style="padding:10px 12px;text-align:left;font-size:12px;color:#6b7280;">Member</th>
-              <th style="padding:10px 12px;text-align:center;font-size:12px;color:#6b7280;">Entries</th>
-              <th style="padding:10px 12px;text-align:right;font-size:12px;color:#6b7280;">Pending</th>
-            </tr>
-          </thead>
-          <tbody>${rowsHtml}</tbody>
-        </table>
-        <a href="https://fgtravel.alwaystherevault.com/#superadmin" style="display:inline-block;background:#0047ff;color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:8px;font-size:13px;font-weight:600;">Open Admin Control Panel</a>
+        <div style="width:100%;overflow-x:auto;margin-bottom:18px;">
+          <table style="width:100%;table-layout:fixed;border-collapse:collapse;">
+            <thead>
+              <tr style="background:#f9fafb;border-bottom:1px solid #e5e7eb;">
+                <th style="padding:8px;text-align:left;font-size:12px;color:#6b7280;">Member</th>
+                <th style="padding:8px;text-align:right;font-size:12px;color:#6b7280;width:90px;">Pending</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+        <a href="https://fgtravel.alwaystherevault.com/#superadmin" style="display:inline-block;background:#0047ff;color:#ffffff;text-decoration:none;padding:10px 16px;border-radius:8px;font-size:13px;font-weight:600;">Open Admin Control Panel</a>
       </div>
     </div>
   `;
