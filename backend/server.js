@@ -135,7 +135,24 @@ const PROFILE_PHOTOS_FILE = path.join(DATA_DIR, 'profile_photos.json');
 // with empty/null values. Only code changes are allowed via git.
 // To modify data, explicit user approval is required.
 // Master Admin: subodhram3350@gmail.com
+// Permanent Super Admins: subodhram3350@gmail.com, jain.shailedra@gmail.com
 // ============================================================
+
+const PERMANENT_SUPER_ADMINS = new Set([
+  'subodhram3350@gmail.com',
+  'jain.shailedra@gmail.com'
+]);
+
+const isPermanentSuperAdmin = (emailOrId = '') => {
+  const clean = String(emailOrId || '').toLowerCase().trim();
+  if (!clean) return false;
+  if (PERMANENT_SUPER_ADMINS.has(clean)) return true;
+  for (const adminEmail of PERMANENT_SUPER_ADMINS) {
+    const googleId = `google_${adminEmail.replace(/[^a-z0-9]/g, '_')}`;
+    if (clean === googleId) return true;
+  }
+  return false;
+};
 
 if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -722,7 +739,7 @@ const isUserApproved = (userId, email, userObj = null) => {
   const cleanEmail = (email || '').toLowerCase().trim();
 
   // Super Admin is ALWAYS approved
-  if (cleanEmail === 'subodhram3350@gmail.com' || cleanId === 'google_subodhram3350_gmail_com' || cleanEmail.includes('subodhram3350')) {
+  if (isPermanentSuperAdmin(cleanEmail) || isPermanentSuperAdmin(cleanId) || cleanEmail.includes('subodhram3350')) {
     return true;
   }
 
@@ -1092,6 +1109,19 @@ const seedMasterSuperAdmin = () => {
       verified: true,
       updatedAt: new Date().toISOString()
     };
+
+    // Ensure permanent Co-Super-Admin (jain.shailedra@gmail.com) always keeps super_admin role
+    for (const [uid, u] of Object.entries(users)) {
+      if (u && isPermanentSuperAdmin(u.email || uid) && u.email !== masterEmail) {
+        users[uid] = {
+          ...u,
+          role: 'super_admin',
+          approved: true,
+          verified: u.verified !== false
+        };
+      }
+    }
+
     saveLocalUsers(users);
     console.log(`👑 Admin account initialized: ${masterEmail}`);
   } catch (err) {
@@ -1947,7 +1977,7 @@ app.post('/api/auth/google', async (req, res) => {
       picture: finalPic,
       verified: true,
       approved: isUserApproved(userId, cleanEmail, existing),
-      role: existing.role || 'user',
+      role: isPermanentSuperAdmin(cleanEmail) ? 'super_admin' : (existing.role || 'user'),
       updatedAt: new Date().toISOString()
     };
 
@@ -2143,7 +2173,11 @@ app.post('/api/auth/login', async (req, res) => {
       syncSupabaseUserPictureIfNeeded(user.id || gIdLogin, protectedLoginPic, user.email || cleanEmail);
     }
 
-    const safeUser = { ...user, picture: protectedLoginPic };
+    const safeUser = {
+      ...user,
+      role: isPermanentSuperAdmin(cleanEmail) ? 'super_admin' : (user.role || 'user'),
+      picture: protectedLoginPic
+    };
     delete safeUser.passwordHash;
 
     // Check approval status before allowing login
@@ -2389,7 +2423,7 @@ app.post('/api/auth/verify-otp', async (req, res) => {
       } catch (e) {}
     }
 
-    const isMasterAdmin = cleanEmail === 'subodhram3350@gmail.com';
+    const isMasterAdmin = isPermanentSuperAdmin(cleanEmail);
     if (existing && existing.deactivated === true && !isMasterAdmin) {
       otpStore.delete(cleanEmail);
       recentlyVerifiedStore.delete(cleanEmail);
@@ -2904,7 +2938,7 @@ app.get('/api/feedback', async (req, res) => {
     }
 
     const cleanEmail = email ? email.toLowerCase().trim() : '';
-    const isSuperAdmin = role === 'super_admin' || cleanEmail === 'subodhram3350@gmail.com';
+    const isSuperAdmin = role === 'super_admin' || isPermanentSuperAdmin(cleanEmail);
 
     if (!isSuperAdmin && cleanEmail) {
       feedbacks = feedbacks.filter(f => f.userEmail && f.userEmail.toLowerCase().trim() === cleanEmail);
@@ -3308,7 +3342,7 @@ app.get('/api/admin/users', async (req, res) => {
       totalSystemPaid += paidAmount;
 
       const receiptCount = userExpenses.reduce((sum, e) => sum + ((e.receipts && e.receipts.length) || 0), 0);
-      const role = user.role || ((user.email && (user.email.toLowerCase().includes('admin') || user.email.toLowerCase().includes('superadmin') || user.email.toLowerCase() === 'subodhram3350@gmail.com')) ? 'super_admin' : 'user');
+      const role = isPermanentSuperAdmin(user.email || user.id) ? 'super_admin' : (user.role || ((user.email && (user.email.toLowerCase().includes('admin') || user.email.toLowerCase().includes('superadmin'))) ? 'super_admin' : 'user'));
 
       const paidExpWithBill = userExpenses.find(e => (e.paymentStatus === 'paid' || e.payment_status === 'paid') && e.paymentBillUrl && (!e.receipts || !e.receipts.includes(e.paymentBillUrl)));
       const paymentBillUrl = (user.paymentBillUrl && (!user.receipts || !user.receipts.includes(user.paymentBillUrl))) ? user.paymentBillUrl : (paidExpWithBill ? paidExpWithBill.paymentBillUrl : '');
@@ -4376,49 +4410,16 @@ app.post('/api/expenses', authenticate, async (req, res) => {
       updatedAt: nowIso
     };
 
-    if (useSupabase && supabase) {
-      const expenseId = `exp_${uuidv4().substring(0, 8)}`;
-      const newExpense = { id: expenseId, ...expenseData };
-      const { error: spErr } = await supabase.from('expenses').insert([{
-        id: expenseId,
-        user_id: userId,
-        date,
-        location,
-        notes: notes || location,
-        total,
-        entries: cleanEntries,
-        receipts: receipts || [],
-        payment_status: paymentStatus || 'pending',
-        source: 'Web App',
-        created_at: nowIso,
-        updated_at: nowIso
-      }]);
-      if (spErr) throw new Error(spErr.message);
-      const expenses = getLocalExpenses();
-      expenses.unshift(newExpense);
-      saveLocalExpenses(expenses);
-      broadcastEvent('EXPENSES_UPDATED', { expenseId, userId });
-      return res.status(201).json({ success: true, expenseId, data: newExpense });
-    } else if (useFirebase) {
-      const docRef = await db.collection('expenses').add({
-        ...expenseData,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp()
-      });
-      const newExpense = { id: docRef.id, ...expenseData };
-      const expenses = getLocalExpenses();
-      expenses.unshift(newExpense);
-      saveLocalExpenses(expenses);
-      broadcastEvent('EXPENSES_UPDATED', { expenseId: docRef.id, userId });
-      return res.status(201).json({ success: true, expenseId: docRef.id, data: newExpense });
-    } else {
-      const expenseId = `exp_${uuidv4().substring(0, 8)}`;
-      const newExpense = { id: expenseId, ...expenseData };
-      const expenses = getLocalExpenses();
-      expenses.unshift(newExpense);
-      saveLocalExpenses(expenses);
-      return res.status(201).json({ success: true, expenseId, data: newExpense });
-    }
+    const expenseId = `exp_${uuidv4().substring(0, 8)}`;
+    const newExpense = { id: expenseId, ...expenseData };
+
+    // Primary: Save immediately to VPS Local JSON + SQLite
+    const expenses = getLocalExpenses();
+    expenses.unshift(newExpense);
+    saveLocalExpenses(expenses);
+    broadcastEvent('EXPENSES_UPDATED', { expenseId, userId });
+
+    return res.status(201).json({ success: true, expenseId, data: newExpense, expense: newExpense });
   } catch (error) {
     console.error('Error creating expense:', error);
     res.status(500).json({ error: error.message });
@@ -4458,53 +4459,27 @@ app.put('/api/expenses/:expenseId', authenticate, async (req, res) => {
       return res.status(400).json({ error: 'For expenses of ₹50 or more, either a receipt photo or a comment is required.' });
     }
 
-    if (useSupabase && supabase) {
-      const spUpdate = {
-        date: date,
-        location: location,
-        notes: notes !== undefined ? notes : location,
-        entries: cleanEntries,
-        total,
-        updated_at: new Date().toISOString()
-      };
-      if (paymentStatus) spUpdate.payment_status = paymentStatus;
-      if (receipts !== undefined) spUpdate.receipts = receipts;
-      const { error: spErr } = await supabase.from('expenses').update(spUpdate).eq('id', expenseId);
-      if (spErr) throw new Error(spErr.message);
-      // Sync local cache too
-      const expenses = getLocalExpenses();
-      const idx = expenses.findIndex(e => e.id === expenseId);
-      if (idx !== -1) {
-        expenses[idx] = { ...expenses[idx], date, location, notes: notes !== undefined ? notes : location, entries: cleanEntries, total, paymentStatus: paymentStatus || expenses[idx].paymentStatus || 'pending', receipts: receipts !== undefined ? receipts : expenses[idx].receipts, updatedAt: new Date().toISOString() };
-        saveLocalExpenses(expenses);
-      }
-      broadcastEvent('EXPENSES_UPDATED', { expenseId, userId });
-      return res.json({ success: true, message: 'Expense updated successfully' });
-    } else if (useFirebase) {
-      const updateData = { date, location, entries: cleanEntries, total, updatedAt: admin.firestore.FieldValue.serverTimestamp() };
-      if (paymentStatus) updateData.paymentStatus = paymentStatus;
-      if (receipts !== undefined) updateData.receipts = receipts;
-      if (notes !== undefined) updateData.notes = notes;
-      await db.collection('expenses').doc(expenseId).update(updateData);
-      try {
-        const expenses = getLocalExpenses();
-        const idx = expenses.findIndex(e => e.id === expenseId);
-        if (idx !== -1) {
-          expenses[idx] = { ...expenses[idx], date: date || expenses[idx].date, location: location || expenses[idx].location, notes: notes !== undefined ? notes : (expenses[idx].notes || location), receipts: receipts !== undefined ? receipts : (expenses[idx].receipts || []), entries: cleanEntries, total, paymentStatus: paymentStatus || expenses[idx].paymentStatus || 'pending', updatedAt: new Date().toISOString() };
-          saveLocalExpenses(expenses);
-        }
-      } catch (lErr) { console.warn('Local expenses sync error on edit:', lErr.message); }
-      broadcastEvent('EXPENSES_UPDATED', { expenseId, userId });
-      return res.json({ success: true, message: 'Expense updated successfully' });
-    } else {
-      const expenses = getLocalExpenses();
-      const idx = expenses.findIndex(e => e.id === expenseId);
-      if (idx === -1) { return res.status(404).json({ error: 'Expense entry not found' }); }
-      expenses[idx] = { ...expenses[idx], date: date || expenses[idx].date, location: location || expenses[idx].location, notes: notes !== undefined ? notes : (expenses[idx].notes || location), receipts: receipts !== undefined ? receipts : (expenses[idx].receipts || []), entries: cleanEntries, total, paymentStatus: paymentStatus || expenses[idx].paymentStatus || 'pending', updatedAt: new Date().toISOString() };
-
-      saveLocalExpenses(expenses);
-      return res.json({ success: true, message: 'Expense updated successfully', data: expenses[idx] });
+    // Primary: Update immediately in VPS Local JSON + SQLite (saveLocalExpenses syncs to Supabase in background)
+    const expenses = getLocalExpenses();
+    const idx = expenses.findIndex(e => e.id === expenseId);
+    if (idx === -1) {
+      return res.status(404).json({ error: 'Expense entry not found' });
     }
+    expenses[idx] = {
+      ...expenses[idx],
+      date: date || expenses[idx].date,
+      location: location || expenses[idx].location,
+      notes: notes !== undefined ? notes : (expenses[idx].notes || location),
+      receipts: receipts !== undefined ? receipts : (expenses[idx].receipts || []),
+      entries: cleanEntries,
+      total,
+      paymentStatus: paymentStatus || expenses[idx].paymentStatus || 'pending',
+      updatedAt: new Date().toISOString()
+    };
+
+    saveLocalExpenses(expenses);
+    broadcastEvent('EXPENSES_UPDATED', { expenseId, userId });
+    return res.json({ success: true, message: 'Expense updated successfully', data: expenses[idx] });
   } catch (error) {
     console.error('Error updating expense:', error);
     res.status(500).json({ error: error.message });
@@ -4979,7 +4954,7 @@ app.delete('/api/expenses/:expenseId', authenticate, async (req, res) => {
     const users = getLocalUsers();
     const validUserIds = getUserAliasIds(userId, users);
     const currentUser = users[userId] || Object.values(users).find(u => u && (u.id === userId || u.email === userId));
-    const isAdmin = currentUser && (currentUser.role === 'admin' || currentUser.role === 'super_admin' || (currentUser.email && currentUser.email.toLowerCase() === 'subodhram3350@gmail.com'));
+    const isAdmin = currentUser && (currentUser.role === 'admin' || currentUser.role === 'super_admin' || isPermanentSuperAdmin(currentUser.email || currentUser.id));
 
     // 1. Delete from Supabase PostgreSQL if connected (Master Cloud DB)
     if (useSupabase && supabase) {
